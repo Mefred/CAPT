@@ -155,20 +155,35 @@ def test(d):
     assert events(stream, trace, annotations)
     assert compare(d / "trajectory.wav", d / "trajectory.wav")["voicing_accuracy"] == 1
     assert leakage(wav, wav)["max_fragment_correlation"] > 0.99
+    write(d / "offset.wav", 48000, 0.3 + 0.25 * audio(wav))
+    assert leakage(wav, d / "offset.wav")["max_fragment_correlation"] > 0.999
     assert wer(["a", "b"], ["a", "c"]) == 0.5
     (d / "ratings").write_text(
         "listener,speaker,utterance,naturalness,abx\na,b,c,3,1\n"
     )
     assert ratings(d / "ratings")["naturalness"]["mean"] == 3
+    run("analyze", d / "held.wav", d / "probe.capt", "--atlas", atlas)
+    run("render", d / "probe.capt", d / "probe.wav")
     with (d / "cohort").open("w") as f:
         w = csv.writer(f)
         w.writerow(["speaker", "session", "split", "wav", "packets"])
-        for split in ["train", "test"]:
-            for i, (audiofile, packet) in enumerate(
-                [(wav, stream), (d / "trajectory.wav", score)]
-            ):
+        for split, items in [
+            ("train", [(wav, stream), (d / "trajectory.wav", score)]),
+            (
+                "test",
+                [
+                    (d / "probe.wav", d / "probe.capt"),
+                    (d / "held.wav", d / "held.capt"),
+                ],
+            ),
+        ]:
+            for i, (audiofile, packet) in enumerate(items):
                 w.writerow([i, split, split, audiofile.name, packet.name])
     assert privacy(d / "cohort")["balanced_chance"] == 0.5
+    with (d / "cohort").open("a") as f:
+        csv.writer(f).writerow([1, "different", "test", wav.name, stream.name])
+    with np.testing.assert_raises(ValueError):
+        privacy(d / "cohort")
     try:
         covariance(np.zeros((4, 32)), 4)
     except ValueError:

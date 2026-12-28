@@ -195,9 +195,16 @@ def identify(x, train, ids):
 def privacy(path):
     with path.open() as file:
         records = list(csv.DictReader(file))
-    data = [
-        features(path.parent / r["wav"], path.parent / r["packets"]) for r in records
-    ]
+    files = {}
+    for r in records:
+        if not r["speaker"] or not r["session"] or r["split"] not in ("train", "test"):
+            raise ValueError("need speaker, session and train or test split")
+        for key in ("wav", "packets"):
+            stat = (path.parent / r[key]).stat()
+            name = (stat.st_dev, stat.st_ino)
+            if name in files and files[name] != r["split"]:
+                raise ValueError("same audio or packet file on both splits")
+            files[name] = r["split"]
     ids = np.array([r["speaker"] for r in records])
     split = np.array([r["split"] == "train" for r in records])
     if len(set(ids)) < 2 or set(ids[split]) != set(ids[~split]):
@@ -207,6 +214,9 @@ def privacy(path):
         a for a, b in zip(sessions, split) if not b
     }:
         raise ValueError("overlapping speaker sessions")
+    data = [
+        features(path.parent / r["wav"], path.parent / r["packets"]) for r in records
+    ]
     result = {
         "balanced_chance": 1 / len(set(ids)),
         "test_counts": {i: int(np.sum(ids[~split] == i)) for i in set(ids)},
@@ -222,7 +232,10 @@ def privacy(path):
 def leakage(enrollment, output):
     x, y = audio(enrollment).astype(float), audio(output).astype(float)
     length = min(len(x), len(y), FS // 20)
-    energy = signal.fftconvolve(y * y, np.ones(length), "valid")
+    # Normalize both windows after removing local DC. A constant
+    # recording offset must not hide an otherwise identical fragment.
+    sums = signal.fftconvolve(y, np.ones(length), "valid")
+    energy = signal.fftconvolve(y * y, np.ones(length), "valid") - sums * sums / length
     peak = 0
     for i in np.linspace(0, len(x) - length, min(64, 1 + len(x) // length), dtype=int):
         v = x[i : i + length]
@@ -232,11 +245,13 @@ def leakage(enrollment, output):
         corr = signal.correlate(y, v, "valid", method="fft") / np.sqrt(
             np.maximum(1e-9, energy * np.dot(v, v))
         )
-        peak = max(peak, np.max(abs(corr)))
+        peak = max(peak, min(1.0, np.max(abs(corr))))
     return {"max_fragment_correlation": peak, "samples": length}
 
 
 def wer(a, b):
+    if not a:
+        raise ValueError("error rate requires a nonempty reference")
     prev = list(range(len(b) + 1))
     for i, x in enumerate(a):
         curr = [i + 1]
@@ -249,6 +264,8 @@ def wer(a, b):
 def ratings(path):
     with path.open() as file:
         rows = list(csv.DictReader(file))
+    if not rows:
+        raise ValueError("empty ratings panel")
     rng = np.random.default_rng(31)
     result = {}
     for field in ("naturalness", "similarity", "abx"):
