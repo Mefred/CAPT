@@ -1,44 +1,39 @@
 # Verification report
 
-The checks use synthetic waveforms and controlled gestures. No person supplied a voice profile, independent speech corpus, hardware loopback, human transcript or listener panel. Results describe this implementation in a shared Linux container with GCC 14.2, two CPU cores of cgroup quota and variable contention. They do not establish identity preservation, anonymity, intelligibility or human-level quality.
+The [measurement file](measurements.json) contains the underlying scores. The tests used GCC 14.2 in a shared Linux environment with two CPU cores of quota. The speech engine is deterministic given the same build, floating-point environment, seed and profile. Timing and device outcomes vary with scheduling.
 
-## Correctness
+## Recorded speech
 
-- C++ tests check all 256 bit positions, nested signed quantizers, zero, legal payloads, counter wrap, duplicate and dropped releases, every integer release offset, randomized replay, table bandwidth, saturation and malformed inputs.
-- A constructed beam with 16 cheaper labial hypotheses and one velar hypothesis retains the velar competitor through a quota. A separate 99-hop quiet seal resolves on an alveolar burst. Deferred histories differing only in place-specific controls produce identical bytes and rendered samples.
-- The static impulse response matches a separate frequency-domain transmission-line calculation within 0.003 absolute complex error at 120, 500, 1300, 2200 and 4700 Hz. Tests cover oral, nasal, lateral and simultaneous outlets. Another test changes geometry and seals for 10,000 steps and checks a per-step unforced energy bound.
-- Integration tests calibrate from independent gesture labels, produce four distinct renderer outputs, delete the source and compare independent replay with direct conversion byte for byte. They also exercise malformed streams, every decoder policy, privacy nesting, partial blocks, EOF, privacy metrics and annotation diagnostics.
-- The test suite passed under the normal build. The C++ core was also exercised with AddressSanitizer and UndefinedBehaviorSanitizer. The repository workflow repeats these checks on Linux.
+The Free Spoken Digit Dataset supplied six speakers. The [experiment guide](experiments.md#spoken-digit-trial) gives the exact dataset revision, license and commands. Each trial has 300 examples for fitting and 300 for testing. Ten-way classification has a 10% chance rate. The classifier was trained separately for each condition. The converter used the generic target and full atlas throughout.
 
-## Pitch transition test
+The development split uses recording indices 5–9 for fitting and 0–4 for testing. It informed implementation choices. At the initial commit `46479e4`, Balanced digit accuracy was 67.0% for previously seen speakers and 44.7% for held-out speakers. On the same split, the revised engine reached 84.0% and 60.0%. The original recordings scored 95.7% and 79.0%. Changes include bandwidth masking, short spectral contrasts, place-dependent turbulence, pitch tracking and smoother synthesis.
 
-`python3 tools/pitch_probe.py` measures the selected pitch within 3% of the new frequency for 64 evenly spaced sinusoid phases. These are the earliest **sampled** deadlines at which all phases passed. Oracle reset starts a new observer at the known step. It has no access to later samples.
+The following table uses a separate set of recordings, indices 10–14 for training and 45–49 for testing. Each digit classifier in the held-out column excludes the test speaker from its training set. The identification experiment trains on all six speakers and attempts to recover their identities from converted audio.
 
-| Change | Observer | Oracle reset |
-| --- | ---: | ---: |
-| 120 → 200 Hz | 15 ms | 12.5 ms |
-| 160 → 250 Hz | 15 ms | 12.5 ms |
-| 180 → 90 Hz | 40 ms | 25 ms |
-| 100 → 175 Hz | 25 ms | 12.5 ms |
-| 160 Hz → silence | 5 ms | 5 ms |
+| Condition | Digit accuracy, seen speaker | Digit accuracy, held-out speaker | Source identification | Verification EER |
+| --- | ---: | ---: | ---: | ---: |
+| Original speech | 95.3% | 76.0% | 87.0% | 8.7% |
+| Fidelity | 84.0% | 64.0% | 49.3% | 28.3% |
+| Balanced | 84.3% | 65.0% | 47.3% | 27.6% |
+| Strong | 84.0% | 63.3% | 48.0% | 26.0% |
 
-None of the four pitch steps reached the 3% criterion at 7.5 ms. A fixed three-hop commit delay cannot guarantee immediate pitch recovery. Suppressing stale pitch on silence is easier than estimating a new period.
+**All modes leak source identity.** Chance for identification is 16.7%. Reducing precision did not consistently reduce the classifier's accuracy. The six speakers share the same corpus and recording sessions are unknown. Balanced held-out digit accuracy ranged from 46% to 84% across speakers. These small differences between modes cannot establish a winner. Isolated-digit recognition measures recoverable acoustic information. It cannot establish human intelligibility in conversation.
 
-## Throughput
+## Guided calibration and synthesis
 
-The stress harness cycles a 0.91-second synthetic trajectory through the full atlas, enrolled profile, logical input clock, worker and output adapter. Times are elapsed microseconds per hop. Two 720,000-hop development runs each represent 30 minutes of signal. They ran during other builds and tests, before final aspiration and spectral calibration changes. The final build was rechecked separately. The output adapter advances on a logical clock, so a slow CPU hop does not force an underrun in this experiment.
+`make demo` uses a 512-node starter atlas for conversion. The compiler fit five training segments, accepted eight pulses and one burst, and created four residual buckets. Four segments of a second, differently ordered synthetic sequence were held out. Average spectral Huber losses were 0.471 for the default tract, 0.405 for the fitted tract and 0.396 after applying the local residuals. The test verifies that including the held-out recording does not change the profile bytes.
 
-| Run | Mean | Median | p99 | p99.9 | Max | Above 2500 µs | RTF |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Development A | 487 | 94 | 2235 | 5982 | 71299 | 4119 | 0.195 |
-| Development B | 530 | 105 | 2517 | 33387 | 64495 | 7389 | 0.212 |
-| Final, 24,000 hops | 640 | 349 | 2377 | 4193 | 59220 | 167 | 0.256 |
+| Input and conversion | Energy correlation | Voicing agreement | Relative pitch correlation | Relative error, semitones |
+| --- | ---: | ---: | ---: | ---: |
+| Training sequence, fitted profile | 0.976 | 81.0% | 0.959 | 0.145 |
+| Held-out sequence, fitted profile | 0.978 | 87.5% | 0.433 | 0.984 |
+| Synthetic English, generic full atlas | 0.952 | 76.4% | 0.684 | 2.183 |
 
-The final one-minute logical run used 43,400 KiB peak resident memory. No queue loss was observed on that simulated clock. A separate three-second SDL2 dummy-device run under contention recorded 432 underflow samples, three late blocks and zero input overruns. The dummy driver does not reproduce device timing. These results support the average CPU budget on this workload and show that deadlines remain a risk. Do not treat the 15 ms scheduled sample offset as a measured capture-to-playback delay.
+The English diagnostic was a 5.4-second eSpeak NG en-us utterance. All three comparisons use the same observer on both sides. Pitch is scored only where both sides are judged voiced. This can exclude missing voicing, and isolated octave errors or little pitch variation can have a large effect on correlation. The 0.95 research target did not hold across inputs. No human voice was used as an enrollment target.
 
-## Gesture recovery and known failures
+## Gesture recovery
 
-For the final full-atlas sweep, use the demo's first recording object as the label file. These are development examples that influenced tuning. They are not held-out evidence.
+Run the full-atlas sweep on the hand-authored training example after building the demo.
 
 ```sh
 make demo atlas
@@ -46,15 +41,52 @@ python3 -c 'import json; print(json.dumps(json.load(open("examples/enrollment.js
 python3 tools/sweep.py build/trajectory.wav build/full.atlas build/trial --annotations build/labels.json --profile build/demo.voice
 ```
 
-| Gesture | Expected event bits observed | Correct coarse class |
+| Gesture | Expected event bits | Correct coarse class |
 | --- | ---: | ---: |
-| s | 36/36 | 2/36 |
-| i | 90/96 | 90/96 |
-| a | 111/115 | 99/115 |
-| n | 6/28 | 6/28 |
+| s | 36/36 | 24/36 |
+| i | 93/96 | 93/96 |
+| a | 112/115 | 108/115 |
+| n | 10/28 | 10/28 |
 
-The t burst had one correctly placed release trigger. Its annotated sample interval spans seven hops. A single trigger is expected. Frication was detected reliably in this example but the place was usually postalveolar instead of alveolar. The short nasal gesture often retained the preceding vowel or switched to multiple constrictions. Vowel accuracy improved after reducing aspiration at high frequencies and adding the third glottal pole. That adjustment did not uniformly improve pitch and voicing metrics. An independent synthetic English utterance from eSpeak NG had about 75% measured voicing agreement and 0.25 relative pitch correlation in generic speech mode. The same observer analyzed both sides, so these are rough diagnostics.
+The seven-hop t interval contained one release, correctly placed within 0.8 ms of the annotation. Nasal recognition was late by 45 ms. Twelve nasal hops retained the preceding vowel and six were labeled lateral. Twelve fricative hops were labeled dental. These examples were used for development.
 
-On the demo, the screened and dense decoders agreed on event flags and place at all hops. Screen-only agreed at 95.9%. Partial without quotas also agreed at every hop. This small example cannot establish a perceptual advantage from diversity. The constructed beam counterexample tests the reason for retaining alternatives.
+The cached and direct reference searches produced byte-identical packet files. Relative to the default decoder, partial commitment without quotas agreed on flags and place on every hop. Fixed commitment agreed on 82.7% and greedy on 56.9%. The synthetic example alone cannot establish a perceptual advantage for diversity.
 
-No blinded naturalness or similarity scores, physical latency, general-purpose transcription accuracy, cross-speaker privacy result or real enrollment fidelity is claimed. Before using CAPT as a voice converter, measure those outcomes independently and check the stop, nasal, frication, pitch and scheduling failure cases above.
+## Pitch transitions
+
+`python3 tools/pitch_probe.py` uses 64 evenly spaced starting phases and a 3% pitch tolerance. The single-tone recurrence tracked all four clean steps at the first measured deadline of 5 ms. The harder test has three harmonics and added white noise. The entries count successful phases, with the last column giving the first sampled deadline with 64 successes when the change boundary is provided.
+
+| Noisy step | 7.5 ms | 12.5 ms | 15 ms | 25 ms | Oracle reset |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 120 → 200 Hz | 0 | 55 | 64 | 64 | 12.5 ms |
+| 160 → 250 Hz | 1 | 64 | 64 | 64 | 7.5 ms |
+| 180 → 90 Hz | 0 | 0 | 0 | 64 | 25 ms |
+| 100 → 175 Hz | 0 | 51 | 64 | 64 | 12.5 ms |
+| 160 Hz → silence | 64 | 64 | 64 | 64 | 5 ms |
+
+The three-hop lookahead cannot guarantee that a complex pitch change has settled when its first hop commits.
+
+## Runtime
+
+The [stress harness](../tools/stress.cpp) cycles the 0.91-second synthetic sequence with the 32,768-node atlas, a fitted target, variable callback sizes and a logical playback clock. The final run processed 30 minutes of signal, or 720,000 hops. Other tasks were running in the same environment during parts of the test.
+
+| Mean | Median | p99 | p99.9 | Max | Over 2.5 ms | Real-time factor |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 216 µs | 145 µs | 643 µs | 3531 µs | 54.9 ms | 1,449 | 0.086 |
+
+Peak resident memory was 62,472 KiB. The logical run had no underruns, late blocks or drops. Its playback clock advances only when the harness calls it, so even a very long CPU stall does not simulate hardware underflow. On this workload the average processing cost was below the 0.5 target. Some hops exceeded their time budget.
+
+A 10-second SDL2 dummy-device test with the full atlas and fitted target processed 4,975 hops with zero underflows, overruns, late blocks, hard jumps or drops. It made 90 single-sample clock corrections. The dummy driver has its own clock and no physical sound card. A prior test before the callback batching fix counted five late blocks. These short runs cannot guarantee reliability. The nominal 15 ms schedule and 10 ms startup reserve exclude driver buffers, pitch convergence, computing time and physical propagation.
+
+## Correctness
+
+- C++ tests check all 256 bit positions, nested signed quantizers, zero, legal payloads, counter wrap, duplicate and dropped releases, every integer release offset, randomized replay, table bandwidth, saturation and malformed inputs.
+- A constructed beam with 16 cheaper labial hypotheses and one velar hypothesis retains the velar competitor through a quota. Quotas also protect released alternatives until their hop commits. A separate 99-hop quiet seal resolves on an alveolar burst. Deferred histories differing only in place-specific controls produce identical bytes and rendered samples.
+- The static impulse response matches a separate frequency-domain transmission-line calculation within 0.003 absolute complex error at 120, 500, 1300, 2200 and 4700 Hz. Tests cover oral, nasal, lateral and simultaneous outlets. Another test changes geometry and seals for 10,000 steps and checks a per-step unforced energy bound.
+- Integration tests calibrate from independent gesture labels, produce four distinct renderer outputs, delete the source and compare independent replay with direct conversion byte for byte. They also exercise malformed streams, every decoder policy, privacy nesting, partial blocks, EOF, privacy metrics and annotation diagnostics.
+- Callback tests compare arbitrary playback partitions with direct rendering through a partial final block and exercise batch delivery and hard resynchronization.
+- The test suite passed under the normal build. The C++ core was also exercised with AddressSanitizer and UndefinedBehaviorSanitizer. The repository workflow repeats these checks on Linux.
+
+## Remaining research gates
+
+Human listening scores, independently transcribed continuous speech, consented human enrollment, cross-session identity tests and physical capture-to-playback latency are still unverified. The implementation can be used for these experiments. It provides no anonymity, similarity or deadline guarantee.

@@ -2,7 +2,7 @@
 
 ## Reproducible synthetic material
 
-`make demo` builds a 364-hop gesture script, renders it, compiles a guided target, generates four comparison signals, converts the original waveform through packets and scores the result. No corpus, external music or microphone input is needed. Use a different directory for personal recordings. Keep the `build/` directory disposable.
+`make demo` builds a 364-hop training script and a separate 368-hop test script, renders them, compiles a guided target, generates four comparison signals, converts the original waveform through packets and scores the result. No corpus, external music or microphone input is needed. Use a different directory for personal recordings. Keep the `build/` directory disposable.
 
 ## Target manifest
 

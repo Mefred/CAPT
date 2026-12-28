@@ -1,0 +1,708 @@
+{
+  "build": "157d9be",
+  "fsdd": "26eb9aaf76e81b692f806f9140c2d2777410d7a1",
+  "digit_trial": {
+    "initial_46479e4": {
+      "speakers": 6,
+      "test_count": 300,
+      "train_count": 300,
+      "speaker_chance": 0.16666666666666666,
+      "input": {
+        "seen_speakers_digit_accuracy": 0.9566666666666667,
+        "held_out_per_speaker": [
+          0.64,
+          0.9,
+          0.68,
+          0.82,
+          0.94,
+          0.76
+        ],
+        "held_out_speaker_digit_accuracy": 0.79,
+        "speaker_identification": 0.9333333333333333,
+        "speaker_eer": 0.05633333333333336
+      },
+      "fidelity": {
+        "seen_speakers_digit_accuracy": 0.67,
+        "held_out_per_speaker": [
+          0.4,
+          0.46,
+          0.3,
+          0.36,
+          0.7,
+          0.54
+        ],
+        "held_out_speaker_digit_accuracy": 0.46,
+        "speaker_identification": 0.5966666666666667,
+        "speaker_eer": 0.233
+      },
+      "balanced": {
+        "seen_speakers_digit_accuracy": 0.67,
+        "held_out_per_speaker": [
+          0.38,
+          0.46,
+          0.24,
+          0.4,
+          0.66,
+          0.54
+        ],
+        "held_out_speaker_digit_accuracy": 0.44666666666666666,
+        "speaker_identification": 0.6033333333333334,
+        "speaker_eer": 0.23266666666666666
+      },
+      "strong": {
+        "seen_speakers_digit_accuracy": 0.6666666666666666,
+        "held_out_per_speaker": [
+          0.4,
+          0.46,
+          0.28,
+          0.38,
+          0.68,
+          0.54
+        ],
+        "held_out_speaker_digit_accuracy": 0.45666666666666667,
+        "speaker_identification": 0.5633333333333334,
+        "speaker_eer": 0.2533333333333333
+      }
+    },
+    "development": {
+      "speakers": 6,
+      "test_indices": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "train_indices": [
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "test_count": 300,
+      "train_count": 300,
+      "speaker_chance": 0.16666666666666666,
+      "input": {
+        "seen_speakers_digit_accuracy": 0.9566666666666667,
+        "held_out_per_speaker": [
+          0.64,
+          0.9,
+          0.68,
+          0.82,
+          0.94,
+          0.76
+        ],
+        "held_out_speaker_digit_accuracy": 0.79,
+        "speaker_identification": 0.9333333333333333,
+        "speaker_eer": 0.05633333333333336
+      },
+      "fidelity": {
+        "seen_speakers_digit_accuracy": 0.84,
+        "held_out_per_speaker": [
+          0.58,
+          0.76,
+          0.46,
+          0.48,
+          0.78,
+          0.68
+        ],
+        "held_out_speaker_digit_accuracy": 0.6233333333333333,
+        "speaker_identification": 0.6366666666666667,
+        "speaker_eer": 0.20600000000000002
+      },
+      "balanced": {
+        "seen_speakers_digit_accuracy": 0.84,
+        "held_out_per_speaker": [
+          0.56,
+          0.74,
+          0.44,
+          0.44,
+          0.78,
+          0.64
+        ],
+        "held_out_speaker_digit_accuracy": 0.6,
+        "speaker_identification": 0.6166666666666667,
+        "speaker_eer": 0.203
+      },
+      "strong": {
+        "seen_speakers_digit_accuracy": 0.8366666666666667,
+        "held_out_per_speaker": [
+          0.54,
+          0.74,
+          0.46,
+          0.46,
+          0.76,
+          0.66
+        ],
+        "held_out_speaker_digit_accuracy": 0.6033333333333334,
+        "speaker_identification": 0.61,
+        "speaker_eer": 0.21333333333333337
+      }
+    },
+    "separate_recordings": {
+      "speakers": 6,
+      "test_indices": [
+        45,
+        46,
+        47,
+        48,
+        49
+      ],
+      "train_indices": [
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "test_count": 300,
+      "train_count": 300,
+      "speaker_chance": 0.16666666666666666,
+      "input": {
+        "seen_speakers_digit_accuracy": 0.9533333333333334,
+        "held_out_per_speaker": [
+          0.54,
+          0.9,
+          0.72,
+          0.6,
+          0.9,
+          0.9
+        ],
+        "held_out_speaker_digit_accuracy": 0.76,
+        "speaker_identification": 0.87,
+        "speaker_eer": 0.08666666666666667
+      },
+      "fidelity": {
+        "seen_speakers_digit_accuracy": 0.84,
+        "held_out_per_speaker": [
+          0.54,
+          0.8,
+          0.42,
+          0.6,
+          0.84,
+          0.64
+        ],
+        "held_out_speaker_digit_accuracy": 0.64,
+        "speaker_identification": 0.49333333333333335,
+        "speaker_eer": 0.2826666666666667
+      },
+      "balanced": {
+        "seen_speakers_digit_accuracy": 0.8433333333333334,
+        "held_out_per_speaker": [
+          0.58,
+          0.84,
+          0.46,
+          0.58,
+          0.82,
+          0.62
+        ],
+        "held_out_speaker_digit_accuracy": 0.65,
+        "speaker_identification": 0.47333333333333333,
+        "speaker_eer": 0.276
+      },
+      "strong": {
+        "seen_speakers_digit_accuracy": 0.84,
+        "held_out_per_speaker": [
+          0.52,
+          0.76,
+          0.46,
+          0.56,
+          0.86,
+          0.64
+        ],
+        "held_out_speaker_digit_accuracy": 0.6333333333333333,
+        "speaker_identification": 0.48,
+        "speaker_eer": 0.26
+      }
+    }
+  },
+  "pitch_probe": {
+    "phases": 64,
+    "ms": [
+      5,
+      7.5,
+      12.5,
+      15,
+      25,
+      40
+    ],
+    "top_one_within_three_percent": {
+      "120 to 200 Hz": {
+        "observed": [
+          64,
+          64,
+          64,
+          64,
+          64,
+          64
+        ],
+        "oracle_reset": [
+          64,
+          64,
+          64,
+          64,
+          64,
+          64
+        ]
+      },
+      "160 to 250 Hz": {
+        "observed": [
+          64,
+          64,
+          64,
+          64,
+          64,
+          64
+        ],
+        "oracle_reset": [
+          64,
+          64,
+          64,
+          64,
+          64,
+          64
+        ]
+      },
+      "180 to 90 Hz": {
+        "observed": [
+          64,
+          64,
+          64,
+          64,
+          64,
+          64
+        ],
+        "oracle_reset": [
+          64,
+          64,
+          64,
+          64,
+          64,
+          64
+        ]
+      },
+      "100 to 175 Hz": {
+        "observed": [
+          64,
+          64,
+          64,
+          64,
+          64,
+          64
+        ],
+        "oracle_reset": [
+          64,
+          64,
+          64,
+          64,
+          64,
+          64
+        ]
+      },
+      "160 to 0 Hz": {
+        "observed": [
+          64,
+          64,
+          64,
+          64,
+          64,
+          64
+        ],
+        "oracle_reset": [
+          64,
+          64,
+          64,
+          64,
+          64,
+          64
+        ]
+      }
+    },
+    "noisy_three_harmonic": {
+      "120 to 200 Hz": {
+        "observed": [
+          0,
+          0,
+          55,
+          64,
+          64,
+          64
+        ],
+        "oracle_reset": [
+          0,
+          0,
+          64,
+          64,
+          64,
+          64
+        ]
+      },
+      "160 to 250 Hz": {
+        "observed": [
+          0,
+          1,
+          64,
+          64,
+          64,
+          64
+        ],
+        "oracle_reset": [
+          0,
+          64,
+          64,
+          64,
+          64,
+          64
+        ]
+      },
+      "180 to 90 Hz": {
+        "observed": [
+          0,
+          0,
+          0,
+          0,
+          64,
+          64
+        ],
+        "oracle_reset": [
+          0,
+          0,
+          0,
+          0,
+          64,
+          64
+        ]
+      },
+      "100 to 175 Hz": {
+        "observed": [
+          0,
+          0,
+          51,
+          64,
+          64,
+          64
+        ],
+        "oracle_reset": [
+          0,
+          0,
+          64,
+          64,
+          64,
+          64
+        ]
+      },
+      "160 to 0 Hz": {
+        "observed": [
+          64,
+          64,
+          64,
+          64,
+          64,
+          64
+        ],
+        "oracle_reset": [
+          64,
+          64,
+          64,
+          64,
+          64,
+          64
+        ]
+      }
+    }
+  },
+  "enrollment": {
+    "train_segments": 5,
+    "skipped_or_test": 4,
+    "skipped_segments": 0,
+    "held_out_segments": 4,
+    "held_out_scored": 4,
+    "physical": [
+      23.0,
+      0.0,
+      -0.2,
+      0.5,
+      0.997,
+      -0.83
+    ],
+    "pulses": 8,
+    "bursts": 1,
+    "buckets": 4,
+    "lag_pairs": {
+      "0": 121,
+      "1": 117,
+      "2": 113,
+      "4": 105,
+      "8": 89
+    },
+    "tau_seconds": 0.012,
+    "held_out_default_loss": 0.470708813267605,
+    "held_out_base_loss": 0.40470893427489546,
+    "held_out_local_loss": 0.3958044897786479,
+    "bytes": 36981
+  },
+  "demo": {
+    "calibration_recording": {
+      "hops": 364,
+      "energy_correlation": 0.9759263156650269,
+      "voicing_accuracy": 0.8104395604395604,
+      "voiced_runs": {
+        "onset_mae_ms": 23.5,
+        "duration_mae_ms": 72.5,
+        "input_count": 5,
+        "output_count": 6
+      },
+      "pauses": {
+        "onset_mae_ms": 5.0,
+        "duration_mae_ms": 5.833333333333334,
+        "input_count": 3,
+        "output_count": 3
+      },
+      "hf_correlation": 0.7079759844761878,
+      "emphasis": {
+        "onset_mae_ms": 11.964285714285714,
+        "duration_mae_ms": 6.607142857142857,
+        "input_count": 14,
+        "output_count": 15
+      },
+      "relative_pitch_correlation": 0.9590335092694291,
+      "relative_mae_st": 0.14486815541456272,
+      "near_octave_fraction": 0.0,
+      "interval_mae_st": 0.02431373393805854,
+      "lag_frobenius": {
+        "0": 23.5852908729747,
+        "1": 23.3884167332653,
+        "2": 22.971000690752167,
+        "4": 22.130753917052413,
+        "8": 18.837378429431233
+      },
+      "F1_mae_hz": 419.7773397940177,
+      "BW1_mae_hz": 156.9346129523383,
+      "F2_mae_hz": 373.391661178234,
+      "BW2_mae_hz": 145.00012723050375,
+      "F3_mae_hz": 456.95187100497157,
+      "BW3_mae_hz": 163.05179791411092
+    },
+    "held_out_recording": {
+      "hops": 368,
+      "energy_correlation": 0.977940188960567,
+      "voicing_accuracy": 0.875,
+      "voiced_runs": {
+        "onset_mae_ms": 81.875,
+        "duration_mae_ms": 141.25,
+        "input_count": 4,
+        "output_count": 4
+      },
+      "pauses": {
+        "onset_mae_ms": 2.5,
+        "duration_mae_ms": 3.75,
+        "input_count": 2,
+        "output_count": 2
+      },
+      "hf_correlation": 0.839854370272122,
+      "emphasis": {
+        "onset_mae_ms": 46.875,
+        "duration_mae_ms": 7.5,
+        "input_count": 8,
+        "output_count": 6
+      },
+      "relative_pitch_correlation": 0.4328636688189289,
+      "relative_mae_st": 0.9840272878019872,
+      "near_octave_fraction": 0.0045871559633027525,
+      "interval_mae_st": 0.023526124427868094,
+      "lag_frobenius": {
+        "0": 19.873040244469856,
+        "1": 19.63878655189601,
+        "2": 19.06054091254947,
+        "4": 17.272045979611853,
+        "8": 12.99217955282989
+      },
+      "F1_mae_hz": 272.62983277556185,
+      "BW1_mae_hz": 149.49380728486295,
+      "F2_mae_hz": 249.37616970114513,
+      "BW2_mae_hz": 234.4304955103626,
+      "F3_mae_hz": 401.9776717476223,
+      "BW3_mae_hz": 160.34850637463555
+    }
+  },
+  "synthetic_english": {
+    "hops": 2161,
+    "energy_correlation": 0.9520511815601274,
+    "voicing_accuracy": 0.7644608977325312,
+    "voiced_runs": {
+      "onset_mae_ms": 32.361111111111114,
+      "duration_mae_ms": 29.39814814814815,
+      "input_count": 54,
+      "output_count": 47
+    },
+    "pauses": {
+      "onset_mae_ms": 6.666666666666666,
+      "duration_mae_ms": 2.3958333333333335,
+      "input_count": 24,
+      "output_count": 23
+    },
+    "hf_correlation": 0.5560588404470277,
+    "emphasis": {
+      "onset_mae_ms": 51.69642857142857,
+      "duration_mae_ms": 3.1919642857142856,
+      "input_count": 112,
+      "output_count": 102
+    },
+    "relative_pitch_correlation": 0.6844134775618163,
+    "relative_mae_st": 2.182562606276547,
+    "near_octave_fraction": 0.0,
+    "interval_mae_st": 0.06571727724579132,
+    "lag_frobenius": {
+      "0": 27.97828422166709,
+      "1": 27.758786871671106,
+      "2": 27.297157446990326,
+      "4": 26.400607881375233,
+      "8": 22.505166691458104
+    },
+    "F1_mae_hz": 304.323107979955,
+    "BW1_mae_hz": 133.2133307147965,
+    "F2_mae_hz": 449.95639534432826,
+    "BW2_mae_hz": 204.55953032482685,
+    "F3_mae_hz": 630.6431025290976,
+    "BW3_mae_hz": 164.98366490918764
+  },
+  "full_atlas": {
+    "events": [
+      {
+        "label": "s",
+        "hops": 36,
+        "event_recall": 1.0,
+        "place_accuracy": 0.6666666666666666,
+        "deferred_fraction": 0.0,
+        "confusion": {
+          "5": 12,
+          "6": 24
+        },
+        "proposed_place": 1.0,
+        "proposed_events": 1.0,
+        "screened_place": 1.0,
+        "screened_events": 1.0,
+        "retained_place": 0.7777777777777778,
+        "retained_events": 1.0,
+        "nearest_error_ms": 0.0
+      },
+      {
+        "label": "i",
+        "hops": 96,
+        "event_recall": 0.96875,
+        "place_accuracy": 0.96875,
+        "deferred_fraction": 0.0,
+        "confusion": {
+          "3": 93,
+          "6": 3
+        },
+        "proposed_place": 1.0,
+        "proposed_events": 1.0,
+        "screened_place": 1.0,
+        "screened_events": 1.0,
+        "retained_place": 0.96875,
+        "retained_events": 0.96875,
+        "nearest_error_ms": 7.5
+      },
+      {
+        "label": "t",
+        "hops": 7,
+        "event_recall": 0.14285714285714285,
+        "place_accuracy": 0.14285714285714285,
+        "deferred_fraction": 0.0,
+        "confusion": {
+          "5": 6,
+          "6": 1
+        },
+        "proposed_place": 1.0,
+        "proposed_events": 0.14285714285714285,
+        "screened_place": 1.0,
+        "screened_events": 0.14285714285714285,
+        "retained_place": 0.8571428571428571,
+        "retained_events": 0.14285714285714285,
+        "nearest_error_ms": 0.7916666666666666
+      },
+      {
+        "label": "a",
+        "hops": 115,
+        "event_recall": 0.9739130434782609,
+        "place_accuracy": 0.9391304347826087,
+        "deferred_fraction": 0.0,
+        "confusion": {
+          "1": 108,
+          "3": 4,
+          "5": 3
+        },
+        "proposed_place": 1.0,
+        "proposed_events": 1.0,
+        "screened_place": 1.0,
+        "screened_events": 1.0,
+        "retained_place": 0.9739130434782609,
+        "retained_events": 0.9739130434782609,
+        "nearest_error_ms": 7.5
+      },
+      {
+        "label": "n",
+        "hops": 28,
+        "event_recall": 0.35714285714285715,
+        "place_accuracy": 0.35714285714285715,
+        "deferred_fraction": 0.0,
+        "confusion": {
+          "1": 12,
+          "13": 10,
+          "14": 6
+        },
+        "proposed_place": 1.0,
+        "proposed_events": 1.0,
+        "screened_place": 1.0,
+        "screened_events": 1.0,
+        "retained_place": 0.5,
+        "retained_events": 0.5,
+        "nearest_error_ms": 45.0
+      }
+    ],
+    "agreement": {
+      "diverse": 1.0,
+      "fixed": 0.8269230769230769,
+      "greedy": 0.5686813186813187,
+      "partial": 1.0,
+      "screen": 1.0,
+      "no_adapt": 1.0,
+      "discrete": 1.0,
+      "dense": 1.0
+    }
+  },
+  "runtime": {
+    "logical_30_min": {
+      "hops": 720000,
+      "mean_us": 215.867,
+      "median_us": 145.498,
+      "p99_us": 642.652,
+      "p999_us": 3530.89,
+      "max_us": 54910.1,
+      "RTF": 0.0863469,
+      "over_2500us": 1449,
+      "peak_KiB": 62472,
+      "output_rms": 0.0478187,
+      "underflow_samples": 0,
+      "late_blocks": 0,
+      "drops": 0,
+      "degraded": 0,
+      "clock_corrections": 25,
+      "resyncs": 0
+    },
+    "sdl_dummy_10_s": {
+      "hops": 4975,
+      "underflow_samples": 0,
+      "input_overruns": 0,
+      "late_blocks": 0,
+      "degraded": 0,
+      "drops": 0,
+      "predicted_misses": 0,
+      "max_age_samples": 120,
+      "clock_corrections": 90,
+      "resyncs": 0
+    }
+  }
+}
