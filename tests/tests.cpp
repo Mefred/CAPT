@@ -299,6 +299,16 @@ void physical() {
     Guide w;
     w.configure(geometry({}, 0, {}));
     REQUIRE(w.j[maxOral + 1].r == -1 && w.j[maxOral + 1].t == 0);
+    for (int port : {maxOral, maxOral + nasal}) {
+        w.right[port] = .8f;
+        w.left[port] = -.7f;
+        w.left[port + 1] = .4f;
+        w.tick(0);
+        REQUIRE(w.right[port] == 0 && w.left[port] == 0);
+        REQUIRE(w.right[port + 1] == .4f * w.tract.damping);
+        w.right[port + 1] = 0;
+    }
+    REQUIRE(w.energy() == 0);
     // The last oral section can hold a large wave as a stop closes.
     // Gate only that outlet, with no discontinuous step in radiation.
     w.right[23] = 1;

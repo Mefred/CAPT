@@ -97,7 +97,11 @@ struct Guide {
             int i = k ? n * 2 / 3 : n / 2, p = maxOral + k * nasal;
             auto v = split[k];
             if (v.c == 0) {
-                r[p] = g * left[p];
+                // The zero-area inlet no longer stores a propagating mode.
+                // A trapped one-cell oscillation otherwise escapes as a
+                // Nyquist burst when the aperture next opens. The duct
+                // beyond it still reflects positively at its closed end.
+                r[p] = l[p] = 0;
                 continue;
             }
             if (i == seal) {

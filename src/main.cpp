@@ -113,6 +113,8 @@ void decay(Renderer &r, Writer &w, Header h) {
     auto silence = project(encode({}), Fidelity, h.mode);
     for (int n = h.tail; n > 0; n -= H)
         w.write(r.render(silence, h.mode, std::min(n, H)), std::min(n, H));
+    w.out.close();
+    check(bool(w.out), "cannot finish output WAV");
     std::cerr << "releases " << r.releases << " pitch_range_clamps " << r.rangeClamps << "\n";
 }
 void inspect(Control c, unsigned t) {
@@ -279,6 +281,10 @@ int main(int argc, char **argv) try {
     else {
         packets.close();
         check(bool(packets), "packet write failed");
+    }
+    if (log.is_open()) {
+        log.close();
+        check(bool(log), "trace write failed");
     }
     timing.report();
     return 0;
