@@ -95,4 +95,35 @@ struct Filterbank {
     }
 };
 inline const Filterbank bank{};
+// Coarse power integrals remain usable over a 10 ms trailing window.
+// The intervals isolate low resonances and the adjacent antiformant region.
+struct ShortEnvelope {
+    static constexpr int count = 9;
+    static constexpr float edges[] = {70, 200, 370, 600, 1000, 1400, 1700, 2200, 3000, 5000};
+    Vec<count> power{};
+    void add(float f, float p) {
+        if (f < edges[0])
+            return;
+        for (int i = 0; i < count; i++)
+            if (f <= edges[i + 1]) {
+                power[i] += p;
+                return;
+            }
+    }
+    void finish() {
+        for (auto &x : power)
+            x = db(x);
+    }
+    float compare(const ShortEnvelope &other, int used) const {
+        float total = 0;
+        // Adjacent-band contrasts remove absolute level. Capping limits
+        // individual nulls produced by a sparse harmonic comb.
+        int stop = used <= 22 ? count - 1 : count;
+        for (int i = 1; i < stop; i++) {
+            float contrast = power[i] - power[i - 1] - (other.power[i] - other.power[i - 1]);
+            total += std::min(4.f, huber(contrast / 7));
+        }
+        return total / (stop - 1);
+    }
+};
 } // namespace capt

@@ -16,7 +16,7 @@ struct Step {
 struct Path {
     std::array<Step, lag + 1> trace{};
     std::array<unsigned char, 11> age{};
-    float total = 0, transition = 0, spectral = 0;
+    float total = 0, transition = 0;
     int parent = 0, ordinal = 0;
     auto key() const {
         auto &s = trace[0];
@@ -48,16 +48,19 @@ struct Counters {
     unsigned proposedEvents = 0, screenedEvents = 0, retainedEvents = 0;
 };
 // Reserve compatible closures before truncating the ranked candidates.
-inline int select(Path *paths, int n, int limit, bool protect, Counters &stats) {
+inline int select(Path *paths, int n, int limit, bool protect, Counters &stats, int pending = 0) {
     std::sort(paths, paths + n);
     int reserved = 0;
     if (protect) {
         unsigned mask = 0;
         for (int i = 0; i < n; i++) {
-            auto &s = paths[i].trace[0];
-            if (!(s.flags & (Seal | Release)))
+            // A released place remains undecided until its hop is committed.
+            int age = 0;
+            while (age <= pending && !(paths[i].trace[age].flags & (Seal | Release)))
+                ++age;
+            if (age > pending)
                 continue;
-            unsigned bit = 1u << s.place;
+            unsigned bit = 1u << paths[i].trace[age].place;
             if (mask & bit)
                 continue;
             mask |= bit;
@@ -115,27 +118,35 @@ struct Nuisance {
     struct Context {
         unsigned id, place;
         Bands b;
+        int used;
     };
     std::array<Context, 6> recent{};
     int count = 0;
-    static float score(const Bands &measured, const Node &v, float len, float color,
-                       const Bands *exact = nullptr) {
+    static float score(const Bands &measured, const Node &v, float len, float color, const Bands *exact,
+                       int used) {
         int i = 0;
         while (i < int(lengths.size()) - 2 && lengths[i + 1] < len)
             ++i;
         float w = clip((len - lengths[i]) / (lengths[i + 1] - lengths[i]), 0, 1);
-        float s = 0;
-        for (int j = 0; j < 32; j++) {
+        // Center each residual over exactly the same observed frequencies.
+        float bias = 0;
+        Bands diff;
+        for (int j = 0; j < used; j++) {
             float pred = exact ? (*exact)[j] : v.cache[i][j] + w * (v.cache[i + 1][j] - v.cache[i][j]);
-            s += huber((measured[j] - pred - bank.oct[j] * color) / 9);
+            diff[j] = measured[j] - pred - bank.oct[j] * color;
+            bias += diff[j];
         }
-        return s / 32;
+        bias /= used;
+        float s = 0;
+        for (int j = 0; j < used; j++)
+            s += huber((diff[j] - bias) / 9);
+        return s / used;
     }
     void update(const Atlas &a, const Step &s, const Observation &o, float u) {
         if (o.clipped || o.change || o.degraded || !o.spectral.fresh || o.weight < .9f || u > .45f ||
             !(s.flags & Voice))
             return;
-        recent[count++] = {s.id, s.place, o.bands};
+        recent[count++] = {s.id, s.place, o.bands, o.bandsUsed};
         if (count < 6)
             return;
         count = 0;
@@ -147,7 +158,7 @@ struct Nuisance {
         auto objective = [&](float l, float t) {
             float d = 0;
             for (auto &c : recent)
-                d += score(c.b, a.nodes[c.id], l, t);
+                d += score(c.b, a.nodes[c.id], l, t, nullptr, c.used);
             return d / 6;
         };
         float dl = objective(length + .5f, tilt) - objective(length - .5f, tilt);
@@ -223,6 +234,29 @@ class Analyzer {
             all += sq(x[i]);
         }
         float burst = clip(high / all, 0, 2);
+        // The reference uses the same accumulation order as production.
+        // Compute each unique response once, before ranking any paths.
+        std::array<unsigned, cap> ids;
+        Vec<cap> scores;
+        auto spectralCost = [&](unsigned id, const Node &v) {
+            int length = int(roundf(nuisance.length));
+            auto loss = [&](const Bands *exact) {
+                return .7f * o.weight *
+                       Nuisance::score(o.bands, v, nuisance.length, nuisance.tilt, exact, o.bandsUsed);
+            };
+            if (!cfg.reference || o.degraded)
+                return loss(cfg.refine ? &v.cache[length - lengths.front()] : nullptr);
+            int k = 0;
+            while (k < stats.refined && ids[k] != id)
+                ++k;
+            if (k == stats.refined) {
+                auto exact = predict(v.q, v.flags, length);
+                ids[k] = id;
+                scores[k] = loss(&exact);
+                ++stats.refined;
+            }
+            return scores[k];
+        };
         auto propose = [&](int parent, unsigned id, unsigned mode, float f) {
             if (stats.tried >= cap)
                 return;
@@ -289,7 +323,6 @@ class Analyzer {
             if (prev.f && f && !o.change)
                 p.transition += .18f * std::min(2.f, std::abs(log2f(f / prev.f)));
             float cost = 0, support = 0;
-            p.spectral = 0;
             if (o.active && !closed) {
                 float fr = (flags & Fric) ? .9f : .04f, asp = (flags & Air) ? .8f : .08f;
                 float per = (flags & Voice) ? (mode == 4 ? .53f : mode == 2 ? .68f : .94f) : .12f;
@@ -297,23 +330,30 @@ class Analyzer {
                 if (opening)
                     event += 4 * huber((burst - (place == 4 ? .03f : place == 9 ? .35f : 1.2f)) / .32f);
                 cost += .25f * event / 2;
-                if (o.fric > .45f && (v.flags & Fric)) {
+                if (o.fric > .45f && o.bandsUsed > 24) {
                     // A moving gesture can pass through the next place. Keep its
                     // instantaneous spectrum and the class landmark in agreement.
-                    const Node &landmark = a.nodes[place + 4];
+                    const Node &landmark = (v.flags & Fric) ? a.nodes[place + 4] : v;
                     const float c = (v.center + landmark.center) * 12 / nuisance.length;
                     const float bw = (v.spread + landmark.spread) * 12 / nuisance.length;
                     // Bound the influence of mixed transitions and unfamiliar microphone filters.
                     cost +=
-                        .06f * huber((v.q[13] - placeLocation(place)) / .05f) +
+                        ((v.flags & Fric) ? .06f * huber((v.q[13] - placeLocation(place)) / .05f) : 0) +
                         o.fric *
                             std::min(.6f, .18f * huber((o.center - c) / std::max(600.f, c * .18f)) +
                                               .15f * huber(log2f((o.spread + 200) / (bw + 200)) / .55f));
                 }
                 support = .4f;
+                if (o.pitch.r > .45f) {
+                    // Share support with the long envelope. A transient may
+                    // span only one or two slow analysis updates.
+                    float strength = .32f * o.pitch.r;
+                    cost += strength * o.envelope.compare(v.envelope, o.bandsUsed);
+                    support = std::min(1.f, support + strength * .35f);
+                }
                 // A coupled nasal cavity must explain a low resonance or enough spectral gain.
                 if (flags & Nose)
-                    cost += o.poles.freq[0] && o.poles.freq[0] < 360 ? .005f : .035f;
+                    cost += o.poles.freq[0] && o.poles.freq[0] < 360 ? 0.f : .018f;
                 if (flags & (Side | Rhotic | Contact))
                     cost += .04f;
                 if (flags & Contact && p.age[9] > 4)
@@ -335,12 +375,7 @@ class Analyzer {
                     support += .05f;
                 }
                 if (o.spectral.fresh) {
-                    const Bands *exact = cfg.refine && !cfg.reference
-                                             ? &v.cache[int(roundf(nuisance.length)) - lengths.front()]
-                                             : nullptr;
-                    p.spectral = .7f * o.weight *
-                                 Nuisance::score(o.bands, v, nuisance.length, nuisance.tilt, exact);
-                    cost += p.spectral;
+                    cost += spectralCost(id, v);
                     support += .35f * o.weight;
                     if (o.poles.freq[0]) {
                         float pole = (flags & Nose) ? 290 : 550 - 300 * v.q[1] + 120 * v.q[5];
@@ -349,7 +384,7 @@ class Analyzer {
                 }
             } else if (!o.invalid)
                 support = 1;
-            p.trace[0] = {id, flags, place, mode, f, cost, support, 0};
+            p.trace[0] = {id, flags, place, mode, f, cost, std::min(1.f, support), 0};
             p.total += p.transition + cost;
             if (std::isfinite(p.total))
                 work[stats.accepted++] = p;
@@ -399,29 +434,6 @@ class Analyzer {
             }
         };
         inventory(n, stats.proposed, stats.proposedEvents);
-        if (cfg.reference && !closed && o.spectral.fresh && !o.degraded) {
-            std::array<unsigned, cap> ids{};
-            Vec<cap> scores{};
-            for (int i = 0; i < n; i++) {
-                auto &p = work[i];
-                auto &s = p.trace[0];
-                auto &v = a.nodes[s.id];
-                int k = 0;
-                while (k < stats.refined && ids[k] != s.id)
-                    ++k;
-                if (k == stats.refined) {
-                    int length = int(roundf(nuisance.length));
-                    auto exact = predict(v.q, v.flags, length);
-                    ids[k] = s.id;
-                    scores[k] = .7f * o.weight *
-                                Nuisance::score(o.bands, v, nuisance.length, nuisance.tilt, &exact);
-                    stats.refined++;
-                }
-                float diff = scores[k] - p.spectral;
-                s.cost += diff;
-                p.total += diff;
-            }
-        }
         inventory(n, stats.screened, stats.screenedEvents);
         // Merge only identical retained histories with identical future duration state.
         std::sort(work.begin(), work.begin() + n);
@@ -436,7 +448,7 @@ class Analyzer {
             if (!same)
                 work[used++] = work[i];
         }
-        size = select(work.data(), used, cfg.width, cfg.diverse, stats);
+        size = select(work.data(), used, cfg.width, cfg.diverse, stats, pending);
         inventory(size, stats.retained, stats.retainedEvents);
         float base = work[0].total;
         for (int i = 0; i < size; i++) {

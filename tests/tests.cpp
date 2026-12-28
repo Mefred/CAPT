@@ -147,6 +147,19 @@ void search() {
             pool[i].total++;
     select(pool.data(), 16, 16, true, stats);
     REQUIRE(pool[0].trace[0].place == 9);
+    for (int age = 1; age <= lag; ++age) {
+        pool = {};
+        for (int i = 0; i <= 16; ++i) {
+            pool[i].total = .001f * i;
+            auto &s = pool[i].trace[age];
+            s.flags = Release;
+            s.place = i == 16 ? 9 : 4;
+        }
+        select(pool.data(), 17, 16, true, stats, age);
+        REQUIRE(pool[15].trace[age].place == 9);
+        select(pool.data(), 17, 16, true, stats, age - 1);
+        REQUIRE(pool[15].trace[age].place == 4);
+    }
     std::array<unsigned char, 11> age{};
     float d = 0;
     for (int i = 0; i < 10000; i++)
@@ -154,6 +167,19 @@ void search() {
     REQUIRE(d <= .101f && age[3] == 255);
     Atlas a;
     a.build(128);
+    Bands observed{};
+    REQUIRE(supportedBands(observed) == 32);
+    std::fill(observed.begin() + 22, observed.end(), -52);
+    REQUIRE(supportedBands(observed) == 22);
+    Bands model{};
+    std::fill(model.begin() + 22, model.end(), 18);
+    for (float &v : observed)
+        v += 12.f;
+    REQUIRE(Nuisance::score(observed, a.nodes[1], 24, 0, &model, 22) == 0);
+    REQUIRE(Nuisance::score(observed, a.nodes[1], 24, 0, &model, 32) > 0);
+    ShortEnvelope missing{}, signal{};
+    missing.power.back() = 25;
+    REQUIRE(missing.compare(signal, 22) == 0 && missing.compare(signal, 32) > 0);
     // A lookup must agree with a fresh, long impulse at every supported length.
     for (int id : {1, 9, 10, 11, 23, 27}) {
         const auto &node = a.nodes[id];

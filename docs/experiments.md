@@ -75,3 +75,19 @@ SDL_AUDIODRIVER=dummy build/capt live 3 --atlas build/full.atlas
 ```
 
 The first command after compilation processes 720,000 hops as fast as possible through a logical capture and playback clock with varying callback partitions. Timings include the queue adapter, analyzer, projection and renderer. The final flush is outside hop timings. Simulated callback progress cannot reveal hardware underflow. The second command uses asynchronous dummy devices and no microphone. To assess real devices, use headphones, run `live 1800` on an idle system and under contention, log the reported losses and independently measure physical delay with loopback. A hop longer than 2.5 ms can consume reserve without necessarily missing its playback deadline.
+
+## Spoken digit trial
+
+For a repeatable small vocabulary test, use the [Free Spoken Digit Dataset by Jakobovski and contributors](https://github.com/Jakobovski/free-spoken-digit-dataset) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Fetch the corpus separately. Keep the checkout and recordings local.
+
+```sh
+make -j2 all
+make atlas
+git clone https://github.com/Jakobovski/free-spoken-digit-dataset.git build/fsdd
+git -C build/fsdd checkout 26eb9aaf76e81b692f806f9140c2d2777410d7a1
+OPENBLAS_NUM_THREADS=1 python3 tools/digit_trial.py build/fsdd build/full.atlas > build/digits.json
+```
+
+The default run uses six speakers, ten digits, indices 0–4 for testing and 5–9 for training. Increase the latter with `--train 45`. Input is resampled from 8 to 48 kHz. A fixed shuffle (seed 736) orders each speaker and split separately. Examples are separated by 320 ms of silence within a stream. The decoder resets between streams. Generic rendering uses three projections of the same packet sequence. Temporary audio is deleted on completion.
+
+Both input and output are evaluated at 8 kHz with 13 cepstral coefficients from 24 triangular bands, summarized in 1, 3 and 8 temporal bins. Each condition trains its own kernel ridge digit classifier with all training speakers or all except the test speaker. A separate linear ridge classifier tries to identify the source speaker in the closed set, with all six speakers on both sides. Scores can reflect channel, duration, trimming and adaptation. Sessions are unknown. This trial measures neither transcription in conversation nor cross-session anonymity.

@@ -143,6 +143,21 @@ struct Support {
     uint64_t begin = 0, represented = 0, required = 0;
     bool fresh = false;
 };
+// After sample-rate conversion, a spectrally empty upper band describes
+// the recording channel. Never charge a candidate for that missing region.
+inline int supportedBands(const Bands &b) {
+    float peak = *std::max_element(b.begin(), b.end());
+    float upper = -1e9f;
+    int count = 32;
+    for (int i = 31; i >= 19; --i) {
+        upper = std::max(upper, b[i]);
+        if (upper > peak - 36)
+            break;
+        if (upper < std::max(b[i - 2], b[i - 1]) - 15)
+            count = i;
+    }
+    return count;
+}
 struct Observation {
     Support fast, hfTime, spectral, pitchTime, harmTime;
     float center = 0, spread = 0;
@@ -150,8 +165,9 @@ struct Observation {
           weight = 0;
     bool clipped = false, active = false, invalid = false, change = false, warm = false,
          degraded = false;
-    int onset = 0, valid = H;
+    int onset = 0, valid = H, bandsUsed = 32;
     Bands bands{};
+    ShortEnvelope envelope;
     Resonances poles{};
     Peak pitch{};
     Peaks candidates{};
@@ -166,6 +182,7 @@ struct Observer {
     Vec<401> mid{};
     Vec<129> magnitude{};
     float energy = -120, floor = -78, harm = 0;
+    int effectiveBands = 32;
     Peak prior{};
     int clean = 4, stable = 0, disagreement = 0;
     uint64_t samples = 0, hops = 0;
@@ -236,9 +253,11 @@ struct Observer {
         float sum = 1e-18f;
         for (int k = 1; k <= 213; k++) {
             sum += spec[k];
+            o.envelope.add(k * (rate / 512.f), spec[k]);
             o.center += k * spec[k];
             o.spread += k * k * spec[k];
         }
+        o.envelope.finish();
         o.center /= sum;
         o.spread = sqrtf(std::max(0.f, o.spread / sum - sq(o.center))) * (rate / 512.f);
         o.center *= rate / 512.f;
@@ -290,11 +309,15 @@ struct Observer {
         o.spectral = window(1200, slow && samples >= 1200 && o.active && stable >= 3);
         if (o.spectral.fresh) {
             o.bands = bank.bands(end - 1200);
+            effectiveBands = supportedBands(o.bands);
             o.weight = std::min(1.f, stable / 10.f);
             if (!degraded)
                 o.poles = lpc(mid.data() + 1);
         }
+        o.bandsUsed = effectiveBands;
         o.fric = clip((o.hf * 1.4f + o.zcr * 1.1f) * (1 - .8f * prior.r), 0, 1);
+        if (o.bandsUsed <= 22 && o.pitch.r < .5f)
+            o.fric = std::max(o.fric, clip((o.center - 900) / 1650, 0, 1) * (1 - .5f * o.pitch.r));
         o.air = clip((1 - prior.r) * (1 - o.fric), 0, 1);
         o.release = clip(o.flux * .65f + o.delta / 20, 0, 1);
         energy = o.energy;

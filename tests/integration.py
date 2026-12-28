@@ -65,6 +65,10 @@ def test(d):
         "--sing",
     ]
     run("analyze", src, stream, *opts, "--trace", trace)
+    run("analyze", src, d / "dense", *opts, "--reference")
+    assert (d / "dense").read_bytes() == stream.read_bytes()
+    (d / "old.atlas").write_bytes(struct.pack("<I", 0x2103))
+    run("analyze", src, d / "old", "--atlas", d / "old.atlas", fail=True)
     run("convert", src, wav, *opts, "--profile", voice)
     src.unlink()
     run("render", stream, d / "replayed.wav", "--profile", voice)
@@ -79,7 +83,7 @@ def test(d):
     t = np.genfromtxt(trace, names=True, delimiter=",")
     assert np.all(t["output"] - t["represented"] == 720)
     assert np.max(t["required"] - t["represented"]) <= 479
-    assert np.all(t["attempts"] <= 192) and np.all(t["refined"] <= 32)
+    assert np.all(t["attempts"] <= 192) and np.all(t["refined"] == 0)
     assert np.all(t["accepted"] + t["duplicates"] + t["rejected"] == t["attempts"])
     for name, content in [
         ("short", data[:-1]),

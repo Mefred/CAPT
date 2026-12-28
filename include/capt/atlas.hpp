@@ -12,18 +12,20 @@ struct Node {
     std::array<Bands, lengths.size()> cache{};
     float center = 0, spread = 0;
     // Integrate the power density over the linear bandwidth of each ERB channel.
-    void indexNoise() {
-        if (!(flags & Fric))
-            return;
+    ShortEnvelope envelope;
+    void indexResponse() {
+        envelope = {};
         const auto &b = cache[5];
         float peak = *std::max_element(b.begin(), b.end());
         float sum = 0, first = 0, second = 0;
         for (int i = 0; i < 32; i++) {
             float power = powf(10, (b[i] - peak) * .1f) * (bank.f[i + 2] - bank.f[i]);
+            envelope.add(bank.f[i + 1], power);
             sum += power;
             first += power * bank.f[i + 1];
             second += power * sq(bank.f[i + 1]);
         }
+        envelope.finish();
         center = first / sum;
         spread = sqrtf(std::max(0.f, second / sum - sq(center)));
     }
@@ -214,7 +216,7 @@ struct Atlas {
             for (int j = 0; j < int(lengths.size()); j++)
                 if (j != 5)
                     v.cache[j] = predict(v.q, v.flags, lengths[j]);
-            v.indexNoise();
+            v.indexResponse();
         }
         validate();
     }
@@ -272,7 +274,7 @@ struct Atlas {
             for (auto &b : v.cache)
                 for (float &x : b)
                     x = readFloat(i);
-            v.indexNoise();
+            v.indexResponse();
         }
         validate();
         check(i.peek() == EOF, "trailing atlas data");
