@@ -79,6 +79,6 @@ inline void devices(Live &engine, int seconds) {
               << " input_overruns " << engine.overruns << " late_blocks " << engine.late << " degraded "
               << engine.degraded << " drops " << engine.drops << " predicted_misses " << engine.misses
               << " max_age_samples " << engine.maxAge << " clock_corrections " << engine.corrections
-              << "\n";
+              << " resyncs " << engine.resyncs << "\n";
 }
 } // namespace capt

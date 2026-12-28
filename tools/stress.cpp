@@ -57,7 +57,7 @@ int main(int argc, char **argv) try {
               << usage.ru_maxrss << " output_rms " << std::sqrt(sum / (total * H))
               << " underflow_samples " << worker.underflows << " late_blocks " << worker.late
               << " drops " << worker.drops << " degraded " << worker.degraded << " clock_corrections "
-              << worker.corrections << "\n";
+              << worker.corrections << " resyncs " << worker.resyncs << "\n";
 } catch (std::exception &e) {
     std::cerr << e.what() << "\n";
     return 1;

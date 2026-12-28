@@ -292,6 +292,38 @@ void callback_contract() {
     REQUIRE(std::equal(want.begin(), want.end(), actual.begin()));
     REQUIRE(std::all_of(actual.begin() + want.size(), actual.end(), [](float v) { return v == 0; }));
 }
+void clock_contract() {
+    Atlas a;
+    a.build(64);
+    Profile p;
+    Block zero{}, out{};
+    Live l(a, p, {}, 1);
+    auto feed = [&] {
+        l.capture(zero.data(), H);
+        REQUIRE(l.work());
+    };
+    for (int i = 0; i < 12; ++i) {
+        feed();
+        l.playback(out.data(), H);
+    }
+    // Six callbacks arrive in a batch after a short pause in playback.
+    // None of the queued blocks has actually missed the device timeline.
+    for (int i = 0; i < 7; ++i)
+        feed();
+    for (int i = 0; i < 7; ++i)
+        l.playback(out.data(), H);
+    REQUIRE(!l.late && !l.drops && !l.resyncs && !l.underflows);
+    for (int i = 0; i < 10; ++i)
+        feed();
+    l.playback(out.data(), H);
+    REQUIRE(l.resyncs == 1 && l.late > 0);
+    l.finish();
+    while (!l.done())
+        l.work();
+    for (int i = 0; i < 32 && !l.playbackComplete(); ++i)
+        l.playback(out.data(), H);
+    REQUIRE(l.playbackComplete());
+}
 void physical() {
     Junction j;
     j.set(1, 3);
@@ -471,6 +503,7 @@ int main() try {
     replay_properties();
     search();
     callback_contract();
+    clock_contract();
     physical();
     observations();
     std::cout << "CAPT core tests passed\n";

@@ -45,7 +45,7 @@ class Live {
     TimedBlock captureBlock{}, playBlock{};
     int filling = 0, reading = 0;
     uint64_t expected = 0, playTime = 0;
-    int64_t clockOffset = 0;
+    static constexpr int clockOffset = 4 * H;
     int delay;
     bool playing = false, loaded = false, drained = false;
     std::atomic<bool> ended{false};
@@ -73,7 +73,7 @@ class Live {
 
   public:
     static_assert(std::atomic<uint64_t>::is_always_lock_free);
-    std::atomic<uint64_t> overruns{0}, underflows{0}, late{0}, corrections{0};
+    std::atomic<uint64_t> overruns{0}, underflows{0}, late{0}, corrections{0}, resyncs{0};
     uint64_t degraded = 0, misses = 0, drops = 0, maxAge = 0, processed = 0;
     Live(const Atlas &a, const Profile &p, Config cfg, unsigned seed, RenderOptions render = {})
         : analyzer(a, cfg), renderer(p, seed, render), mode(cfg.mode), delay((cfg.delay + 3) * H) {}
@@ -144,11 +144,10 @@ class Live {
         if (!playing) {
             // Keep four extra hops in reserve at the device boundary, separate
             // from algorithmic lookahead. A short file can drain immediately.
-            if (head < unsigned(n + 4 * H) && !ending) {
+            if (head < unsigned(n + clockOffset) && !ending) {
                 std::fill_n(dst, n, 0);
                 return;
             }
-            clockOffset = std::max<int64_t>(0, int64_t(head) - n);
         }
         playing = true;
         // A stalled device is a clock discontinuity, not oscillator drift.
@@ -161,9 +160,12 @@ class Live {
             underflows += n;
             return;
         }
-        if (!ending && head > playTime + unsigned(n) + clockOffset + 5 * H) {
+        // A temporary callback gap can be followed by multiple callbacks
+        // at once. Only jump for a sustained backlog or a very long stall.
+        auto nominal = playTime + unsigned(n) + clockOffset;
+        if (!ending && (head > nominal + 8 * H || (head > nominal + 5 * H && filteredError > 3 * H))) {
             playTime = head - unsigned(n) - clockOffset;
-            corrections++;
+            resyncs++;
             filteredError = fraction = 0;
         }
         // Clock feedback uses an average over callbacks, not individual sample
@@ -191,6 +193,8 @@ class Live {
             }
             if (loaded && playTime >= playBlock.start) {
                 reading = int(playTime - playBlock.start);
+                if (ending && playTime + 1 == head + delay)
+                    fraction = 0;
                 float prev = reading ? playBlock.pcm[reading - 1] : priorEnd;
                 last = std::lerp(playBlock.pcm[reading], prev, fraction);
                 // A negative clock correction repeats a sample. Keep its
