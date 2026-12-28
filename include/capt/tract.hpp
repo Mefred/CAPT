@@ -58,7 +58,7 @@ struct Guide {
         float a, b, c;
     };
     std::array<Split, 2> split{};
-    float last = 0;
+    float last = 0, lip = 0;
     explicit Guide(Anatomy t = {}) : tract(t) {}
     void configure(const Shape &s) {
         auto &a = s.area;
@@ -67,7 +67,9 @@ struct Guide {
                 if (a[i - 1] > 0 && a[i] > 0)
                     j[i].set(a[i - 1], a[i]);
                 else
-                    j[i] = {};
+                    // Preserve the limit as a branch inlet closes. Passing the
+                    // trapped inlet wave into the duct creates a broadband click.
+                    j[i] = {-1.f, 0.f};
             }
         for (int k = 0; k < 2; k++) {
             int i = k ? tract.n * 2 / 3 : tract.n / 2, p = maxOral + k * nasal;
@@ -120,7 +122,10 @@ struct Guide {
             if (i + 1 < n)
                 r[i + 1] += injection * sqrtf(w);
         }
-        float out = right[n - 1] + .63f * right[maxOral + nasal - 1] + .5f * right[ports - 1];
+        // A hard oral seal isolates the lip outlet. Decay its previous
+        // flow before radiation while branch outlets remain independent.
+        lip = seal ? .975f * lip : right[n - 1];
+        float out = lip + .63f * right[maxOral + nasal - 1] + .5f * right[ports - 1];
         right = r;
         left = l;
         float y = out - last;

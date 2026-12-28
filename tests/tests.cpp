@@ -298,6 +298,13 @@ void physical() {
     REQUIRE(std::abs(j.r + .5f) < 1e-6f && std::abs(j.r * j.r + j.t * j.t - 1) < 1e-6);
     Guide w;
     w.configure(geometry({}, 0, {}));
+    REQUIRE(w.j[maxOral + 1].r == -1 && w.j[maxOral + 1].t == 0);
+    // The last oral section can hold a large wave as a stop closes.
+    // Gate only that outlet, with no discontinuous step in radiation.
+    w.right[23] = 1;
+    w.tick(0);
+    for (int i = 0; i < H; ++i)
+        REQUIRE(std::abs(w.tick(0, 23)) < .026f);
     w.right[9] = .4f;
     w.left[10] = .5f;
     w.tick(0, 10);
@@ -383,6 +390,32 @@ void physical() {
     }
 }
 void observations() {
+    for (float f : {52.f, 93.8f, 171.f, 378.f, 831.f, 1475.f}) {
+        for (int k = 0; k < 16; k++) {
+            Observer obs;
+            Block x;
+            for (int h = 0; h < 4; ++h) {
+                for (int i = 0; i < H; i++) {
+                    float phase = (i + (h - 2) * H) * (h < 2 ? 158.f : f) / rate + k / 16.f;
+                    x[i] = roundf(32768 * .2f * sinf(2 * pi * phase)) / 32768;
+                }
+                auto v = obs.push(x);
+                if (h == 3) {
+                    REQUIRE(v.tonal && v.pitchTime.begin == 2 * H && v.pitchTime.required == 4 * H - 1);
+                    REQUIRE(std::abs(v.pitch.f / f - 1) < .01f);
+                }
+            }
+        }
+    }
+    Vec<240> signal{};
+    signal.fill(.2f);
+    REQUIRE(!pureTone(signal.data()).f);
+    for (int i = 0; i < 240; ++i)
+        signal[i] = .2f * sinf(2 * pi * 4200 * i / rate);
+    REQUIRE(!pureTone(signal.data()).f);
+    for (int i = 0; i < 240; ++i)
+        signal[i] = .2f * sinf(2 * pi * 132 * i / rate) + .06f * sinf(2 * pi * 264 * i / rate);
+    REQUIRE(!pureTone(signal.data()).f);
     for (float f : {90, 120, 175, 250, 600, 1500}) {
         Observer o;
         Observation v;

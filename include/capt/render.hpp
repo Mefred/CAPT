@@ -55,7 +55,9 @@ class Renderer {
     Random rng;
     FormantFilter filter;
     int unknownSamples = 0;
-    Pulse modal, pressed, breathy;
+    std::array<Pulse, 3> bases;
+    int baseId = 0, oldBase = 0, nextBase = 0;
+    float voicedGain = 0, previousFlow = 0;
     const Pulse *current = nullptr, *pending = nullptr, *old = nullptr;
     float phase = 0, cross = 1, jitter = 0, shimmer = 0, freq = 0, amplitude = 0, recover = 1;
     float breath1 = 0, breath2 = 0;
@@ -105,7 +107,9 @@ class Renderer {
                 clip(.65f * jitter + (p.jitter + (irregular ? .04f : 0)) * rng.noise(), -.12f, .12f);
             shimmer = clip(.6f * shimmer + p.shimmer * rng.noise(), -.25f, .25f);
         }
-        if (cross >= 1 && pending != current) {
+        if (cross >= 1 && (pending != current || baseId != nextBase)) {
+            oldBase = baseId;
+            baseId = nextBase;
             old = current;
             current = pending;
             cross = 0;
@@ -115,8 +119,8 @@ class Renderer {
   public:
     unsigned releases = 0, rangeClamps = 0;
     Renderer(const Profile &target, unsigned seed = 1, RenderOptions options = {})
-        : p(target), opt(options), guide(p.tract), rng{seed}, modal(analytical(p.oq)),
-          pressed(analytical(p.oq - .11f)), breathy(analytical(std::min(.95f, p.oq + .14f))),
+        : p(target), opt(options), guide(p.tract), rng{seed},
+          bases{analytical(p.oq), analytical(p.oq - .11f), analytical(std::min(.95f, p.oq + .14f))},
           shape(geometry({}, 0, p.tract)) {
         check(seed, "zero seed");
         guide.configure(shape);
@@ -167,20 +171,25 @@ class Renderer {
                 ? 0
                 : clip(p.gain * expf(p.effort * c.e[0] + .18f * c.e[1] + .1f * c.e[3]) * conservative, 0,
                        2);
-        auto &base = c.regime == 2 || c.e[4] > .65  ? breathy
-                     : c.regime == 3 || c.e[3] > .6 ? pressed
-                                                    : modal;
-        pending = voiced ? choose(c, f, base) : nullptr;
+        nextBase = c.regime == 2 || c.e[4] > .65f ? 2 : c.regime == 3 || c.e[3] > .6f ? 1 : 0;
+        pending = voiced ? choose(c, f, bases[nextBase]) : nullptr;
+        // Radiation differentiates the flow. Compensate low registers with
+        // bounded target-side gain, smoothing control-rate amplitude jumps.
+        float drive = gain * clip(3.f * sqrtf(145.f / f), 1.f, 4.5f);
+        float nextGain = voicing ? std::lerp(voicedGain, drive, .38f) : drive;
         if (voiced && !voicing) {
             phase = 0;
             current = pending;
             old = nullptr;
+            baseId = oldBase = nextBase;
+            voicedGain = 0;
             cross = 1;
             freq = f;
             amplitude = 0;
         }
+        float residualFlow = voicing && !voiced && !c.gap ? previousFlow : 0;
         voicing = voiced;
-        Mix mix = blend(current, base, f), before = blend(old, base, f);
+        Mix mix = blend(current, bases[baseId], f), before = blend(old, bases[oldBase], f);
         Q desired = (opt.residuals ? p.query(c, voiced ? f : 0) : c.q);
         if (c.flags & Deferred)
             desired = posture;
@@ -206,12 +215,12 @@ class Renderer {
             location = clip(.5f * (1 + c.q[13]) * p.tract.n, 1, p.tract.n - 1);
         for (int n = 0; n < valid; n++) {
             float t = (n + 1.f) / valid;
-            if (n % 4 == 0) {
-                float w = std::min(1.f, (n + 4.f) / valid);
-                for (int j = 0; j < ports; j++)
-                    intermediate.area[j] = std::lerp(shape.area[j], target.area[j], w);
-                guide.configure(intermediate);
-            }
+            // A coefficient staircase modulates the glottal carrier. Move
+            // each port continuously with zero slope at the hop boundaries.
+            float w = t * t * (3 - 2 * t);
+            for (int j = 0; j < ports; j++)
+                intermediate.area[j] = std::lerp(shape.area[j], target.area[j], w);
+            guide.configure(intermediate);
             if (n == releaseAt) {
                 sealed = 0;
                 float stored = pressure.vent();
@@ -229,23 +238,28 @@ class Renderer {
                 band++;
             float glottal = 0, retained = 0;
             if (voiced) {
-                float analytic = base.sample(phase, band);
-                auto sample = [&](const Pulse *v, Mix m) {
+                auto sample = [&](const Pulse *v, Mix m, int id) {
+                    float analytic = bases[id].sample(phase, band);
                     return v ? m.gain * std::lerp(analytic, v->sample(phase, band), m.beta) : analytic;
                 };
                 float fade = cross >= 1 ? 1 : .5f - .5f * cosf(pi * cross);
-                glottal =
-                    amp * (1 + shimmer) * std::lerp(sample(old, before), sample(current, mix), fade);
+                glottal = std::lerp(voicedGain, nextGain, t) * (1 + shimmer) *
+                          std::lerp(sample(old, before, oldBase), sample(current, mix, baseId), fade);
                 retained = std::lerp(before.asp, mix.asp, fade);
                 cross = std::min(1.f, cross + std::max(fundamental, 50.f) / rate);
                 phase += fundamental / rate;
                 if (phase >= 1) {
                     phase -= 1;
                     wrap(c.tag == Irregular);
-                    mix = blend(current, base, f);
-                    before = blend(old, base, f);
+                    mix = blend(current, bases[baseId], f);
+                    before = blend(old, bases[oldBase], f);
                 }
             }
+            // Close the previous flow over 1.5 ms. A step here would
+            // become an isolated impulse after radiation.
+            if (!voiced && n < 72)
+                glottal = residualFlow * (.5f + .5f * cosf(pi * (n + 1) / 72));
+            previousFlow = glottal;
             float air = (c.flags & Air) ? (voiced ? .025f : .12f) : voiced ? p.breath * (1 + c.e[4]) : 0;
             // Before radiation, aspiration is a low-pass volume-flow fluctuation.
             // White glottal noise would dominate the upper bands of quiet vowels.
@@ -297,11 +311,13 @@ class Renderer {
         quiet(breath1);
         quiet(breath2);
         quiet(guide.last);
+        quiet(guide.lip);
         for (auto &v : guide.right)
             quiet(v);
         for (auto &v : guide.left)
             quiet(v);
         freq = f;
+        voicedGain = voiced ? nextGain : 0;
         amplitude = gain;
         shape = target;
         shape.constriction = location;

@@ -53,6 +53,36 @@ inline Peaks correlation(const float *x, int n) {
         }
     return p;
 }
+// A single stationary sinusoid satisfies x[n-d]+x[n+d]=2cos(wd)x[n].
+// Fit it only when residuals at two coprime spacings agree. A second
+// spacing rejects high-frequency aliases, DC and multi-harmonic speech
+// fall back to the ordinary lag estimator.
+inline Peak pureTone(const float *x) {
+    constexpr int d = 12, n = 240;
+    double xx = 0, xy = 0;
+    for (int i = d; i < n - d; ++i) {
+        xx += double(x[i]) * x[i];
+        xy += double(x[i]) * (x[i - d] + x[i + d]);
+    }
+    if (xx < n * 1e-8)
+        return {};
+    double c = xy / (2 * xx);
+    if (c >= 1 || c <= -1)
+        return {};
+    double w = std::acos(c) / d;
+    float f = float(w * (rate / (2 * std::numbers::pi)));
+    if (f < 49.5f || f > 1501.f)
+        return {};
+    for (int lag : {d, 7}) {
+        float factor = 2 * std::cos(lag * w);
+        float err = 0;
+        for (int i = lag; i < n - lag; ++i)
+            err += sq(x[i - lag] + x[i + lag] - factor * x[i]);
+        if (err > xx * 2e-6)
+            return {};
+    }
+    return {clip(f, 50, 1500), 1};
+}
 template <int D> struct Decimator {
     Vec<33> fir{};
     Decimator() {
@@ -163,7 +193,7 @@ struct Observation {
     float center = 0, spread = 0;
     float energy = -120, delta = 0, hf = 0, zcr = 0, flux = 0, harm = 0, fric = 0, air = 0, release = 0,
           weight = 0;
-    bool clipped = false, active = false, invalid = false, change = false, warm = false,
+    bool tonal = false, clipped = false, active = false, invalid = false, change = false, warm = false,
          degraded = false;
     int onset = 0, valid = H, bandsUsed = 32;
     Bands bands{};
@@ -291,7 +321,14 @@ struct Observer {
         int span = std::min(int(std::min<uint64_t>(samples, 2400) / 4), stable * 30);
         bool update = o.active && (slow || stable <= 10);
         o.pitchTime = window(span * 4 + 32, update);
-        if (update) {
+        Peak tone =
+            o.active && valid == H && samples >= 240 && !o.clipped ? pureTone(end - 240) : Peak{};
+        if (tone.f) {
+            o.tonal = true;
+            o.candidates.top[0] = tone;
+            o.pitchTime = window(240);
+            prior = tone;
+        } else if (update) {
             o.candidates = correlation(low.data() + 600 - span, span);
             auto next = o.candidates.best(prior.f);
             // High-lag ambiguity in less than two speech periods often promotes a formant.

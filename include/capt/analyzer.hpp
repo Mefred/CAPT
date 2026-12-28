@@ -536,8 +536,9 @@ class Analyzer {
                     c.pitch = f - phrase;
                 } else {
                     c.tag = Speech;
-                    c.pitch = pitchStats.value(f, learn && o.pitch.r > .75f &&
-                                                      o.pitchTime.required - o.pitchTime.begin >= 700);
+                    c.pitch = pitchStats.value(
+                        f, learn && o.pitch.r > .75f &&
+                               (o.tonal || o.pitchTime.required - o.pitchTime.begin >= 700));
                 }
                 lastPitch = f;
             }

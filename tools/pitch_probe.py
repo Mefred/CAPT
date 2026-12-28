@@ -6,7 +6,8 @@ import numpy as np
 from acoustics import FS, measure
 
 
-def experiment():
+def experiment(harmonics=False):
+    rng = np.random.default_rng(901)
     result = {}
     for old, new in ((120, 200), (160, 250), (180, 90), (100, 175), (160, 0)):
         boundary = 2880
@@ -14,7 +15,11 @@ def experiment():
         phase = np.where(t < 0, t * old, t * new)
         hits = np.zeros((2, 6), int)
         for k in range(64):
-            y = 0.2 * np.sin(2 * np.pi * (phase + k / 64))
+            angle = 2 * np.pi * (phase + k / 64)
+            y = 0.2 * np.sin(angle)
+            if harmonics:
+                y += 0.11 * np.sin(2 * angle + 0.7) + 0.065 * np.sin(3 * angle - 0.4)
+                y += rng.normal(0, 0.003, len(y))
             if not new:
                 y[boundary:] = 0
             observed = measure(y)[boundary // 120 :]
@@ -34,4 +39,6 @@ def experiment():
 
 
 if __name__ == "__main__":
-    print(json.dumps(experiment(), indent=2))
+    results = experiment()
+    results["noisy_three_harmonic"] = experiment(True)["top_one_within_three_percent"]
+    print(json.dumps(results, indent=2))
