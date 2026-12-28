@@ -10,5 +10,14 @@
       {"start": 22320, "end": 36120, "label": "a", "effort": -0.15},
       {"start": 36120, "end": 39480, "label": "n"}
     ]
+  }, {
+    "file": "held.wav",
+    "split": "test",
+    "segments": [
+      {"start": 2400, "end": 9600, "label": "n"},
+      {"start": 9600, "end": 21120, "label": "a"},
+      {"start": 21120, "end": 26400, "label": "s"},
+      {"start": 26400, "end": 39840, "label": "i"}
+    ]
   }]
 }

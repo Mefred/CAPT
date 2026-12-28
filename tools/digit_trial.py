@@ -17,6 +17,8 @@ from scipy.io import wavfile
 def descriptor(x):
     # Telephone-band MFCCs. Both sides of the comparison have the same channel bandwidth.
     x = signal.resample_poly(x, 1, 6)
+    if len(x) < 560:
+        x = np.pad(x, (0, 560 - len(x)))
     x = signal.lfilter([1, -0.96], [1], x)
     blocks = np.lib.stride_tricks.sliding_window_view(np.pad(x, (100, 100)), 200)[::80]
     spectrum = abs(fft.rfft(blocks * np.hanning(200), 256)) ** 2
@@ -56,7 +58,21 @@ def classify(x, train, labels):
     return (kernel(z[~train], z[train]) @ model).argmax(1) == y[~train].argmax(1)
 
 
+def partitions(test_start, train_start, train_count):
+    test = range(test_start, test_start + 5)
+    train = range(train_start, train_start + train_count)
+    if (
+        not train
+        or min(test.start, train.start) < 0
+        or max(test.stop, train.stop) > 50
+        or set(test).intersection(train)
+    ):
+        raise ValueError("need disjoint test and training indices within [0, 49]")
+    return test, train
+
+
 def trial(args):
+    splits = partitions(args.test_start, args.train_start, args.train)
     files = args.corpus / "recordings"
     speakers = sorted({p.stem.split("_")[1] for p in files.glob("0_*_0.wav")})
     if len(speakers) < 2:
@@ -68,9 +84,7 @@ def trial(args):
     rng = np.random.default_rng(736)
     with tempfile.TemporaryDirectory(dir=ROOT / "build") as temp:
         d = Path(temp)
-        for speaker, indices in itertools.product(
-            speakers, (range(5), range(5, 5 + args.train))
-        ):
+        for speaker, indices in itertools.product(speakers, splits):
             parts = []
             offset = 0
             segments = []
@@ -81,7 +95,7 @@ def trial(args):
                 x = audio8(files / f"{digit}_{speaker}_{j}.wav")
                 parts.append(x)
                 segments.append(slice(offset, offset + len(x)))
-                rows.append((speaker, digit, j >= 5))
+                rows.append((speaker, digit, j in splits[1]))
                 offset += len(x)
                 parts.append(np.zeros(15360, "f"))
                 offset += 15360
@@ -111,6 +125,8 @@ def trial(args):
     who, digits, train = map(np.asarray, zip(*rows))
     report = {
         "speakers": len(speakers),
+        "test_indices": list(splits[0]),
+        "train_indices": list(splits[1]),
         "test_count": int((~train).sum()),
         "train_count": int(train.sum()),
         "speaker_chance": 1 / len(speakers),
@@ -150,6 +166,8 @@ if __name__ == "__main__":
     ap.add_argument("corpus", type=Path)
     ap.add_argument("atlas", type=Path)
     ap.add_argument("--binary", type=Path, default=ROOT / "build/capt")
+    ap.add_argument("--test-start", type=int, default=0)
+    ap.add_argument("--train-start", type=int, default=5)
     ap.add_argument("--train", type=int, choices=range(1, 46), default=5)
     ap.add_argument(
         "--modes",

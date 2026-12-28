@@ -1,5 +1,6 @@
 #include "capt/atlas.hpp"
 #include "capt/observe.hpp"
+#include "capt/profile.hpp"
 // Offline ABI for guided annotation and independent measurement. No source decoder.
 using namespace capt;
 extern "C" {
@@ -55,6 +56,28 @@ extern "C" int capt_packet(int *meta, float *values, unsigned char *out) try {
     c.pitch = values[22];
     auto p = encode(c);
     std::copy_n(p.bytes.begin(), 32, out);
+    return 0;
+} catch (...) {
+    return -1;
+}
+
+// Reopen the serialized target and use the production interpolation
+// path for offline predictions. Each row has 16 coordinates, effort, Hz.
+extern "C" int capt_profile_query(const char *file, int count, const int *meta, const float *input,
+                                  float *out) try {
+    std::ifstream stream(file);
+    Profile profile;
+    profile.load(stream);
+    for (int i = 0; i < count; ++i) {
+        Control c;
+        c.flags = meta[3 * i];
+        c.place = meta[3 * i + 1];
+        c.regime = meta[3 * i + 2];
+        std::copy_n(input + 18 * i, 16, c.q.begin());
+        c.e[3] = input[18 * i + 16];
+        auto q = profile.query(c, input[18 * i + 17]);
+        std::copy(q.begin(), q.end(), out + 16 * i);
+    }
     return 0;
 } catch (...) {
     return -1;

@@ -3,28 +3,59 @@
 import argparse
 import itertools
 import json
+import tempfile
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
-from acoustics import FREQ, FS, W, anchor, audio, impulse, measure, structural
+from acoustics import (
+    FREQ,
+    FS,
+    W,
+    anchor,
+    audio,
+    impulse,
+    measure,
+    profile_query,
+    structural,
+)
 from scipy import fft, signal
 
 DEFAULT = np.array([24.0, 0, 0, 1, 0.993, -0.83])
 MECHANISMS = 8 | 64 | 128 | 256 | 2 | 4 | 1024 | 512 | 16
 
 
-def segments(manifest):
+def segments(manifest, output=None, skipped=None):
     doc = json.loads(manifest.read_text())
     if doc.get("authorized") is not True:
         raise ValueError("expected authorized target material")
+    inputs = set()
+
+    def check_input(file):
+        stat = file.stat()
+        if output is not None and output.exists() and output.samefile(file):
+            raise ValueError("profile would overwrite input")
+        key = (stat.st_dev, stat.st_ino)
+        if key in inputs:
+            raise ValueError("duplicate enrollment recording")
+        inputs.add(key)
+
+    check_input(manifest)
     for recording in doc["recordings"]:
-        samples = audio(manifest.parent / recording["file"])
+        if recording.get("split", "train") not in ("train", "test"):
+            raise ValueError("expected train or test split")
+        path = manifest.parent / recording["file"]
+        check_input(path)
+        samples = audio(path)
         last = 0
         prev = None
         for row in recording["segments"]:
             start, end = row["start"], row["end"]
-            if not (last <= start < end <= len(samples)):
+            if (
+                type(start) is not int
+                or type(end) is not int
+                or not (last <= start < end <= len(samples))
+            ):
                 raise ValueError("overlapping or out-of-bounds annotations")
             if last != start:
                 prev = None
@@ -35,12 +66,14 @@ def segments(manifest):
                 raise ValueError("expected 16 bounded coordinates")
             mode = row.get("regime", 0 if flags & (2 | 4 | 8 | 16) else 1)
             effort = float(row.get("effort", 0))
-            if mode not in range(7) or not -1 <= effort <= 1:
+            if type(mode) is not int or mode not in range(7) or not -1 <= effort <= 1:
                 raise ValueError("invalid regime or effort")
             if mode in (2, 5):
                 flags |= 16
             x = samples[start:end]
             if np.max(np.abs(x)) >= 0.999 or np.std(x) < 1e-5:
+                if skipped is not None:
+                    skipped.append((recording["file"], start, end))
                 prev = None
                 continue
             m = measure(x)
@@ -232,7 +265,8 @@ def primitives(s, p):
 
 
 def compile_profile(manifest, out, weight):
-    data = list(segments(manifest))
+    skipped = []
+    data = list(segments(manifest, out, skipped))
     train = [s for s in data if not s["held"]]
     p = fit_physical(train)
     groups = defaultdict(list)
@@ -299,36 +333,59 @@ def compile_profile(manifest, out, weight):
         )
     if len(groups) > 256:
         raise ValueError("too many target buckets")
-    with out.open("w") as file:
+    # Validate the serialized target with the actual renderer before
+    # replacing a previous profile. Holdouts never enter any fitted bank.
+    test = [s for s in data if s["held"] and len(s["z"]) and not s["flags"] & (2 | 4)]
+    with tempfile.TemporaryDirectory(dir=out.parent) as directory:
+        candidate = Path(directory) / "target.voice"
+        with candidate.open("w") as file:
 
-        def line(*args):
-            print(*(format(float(x), ".9g") for x in args), file=file)
+            def line(*args):
+                print(*(format(float(x), ".9g") for x in args), file=file)
 
-        print("CAPTVOICE3", file=file)
-        line(*p, *settings)
-        line(len(groups), len(selected), len(bursts))
-        for key, rows in groups.items():
-            rows.sort(key=lambda s: (s["q"][0], s["effort"], s["f"]))
-            idx = np.linspace(0, len(rows) - 1, min(len(rows), 16), dtype=int)
-            line(*key, len(idx))
-            for j in idx:
-                s = rows[j]
-                line(s["f"], s["effort"], *s["q"], *s["residual"])
-        for m, (quality, f, e, air, v, _) in selected:
-            line(m, f, e, quality, air, *v)
-        for place, v in bursts.items():
-            line(place, len(v), *v)
-    test = [loss(s, p, s["q"]) for s in data if s["held"] and len(s["z"])]
+            print("CAPTVOICE3", file=file)
+            line(*p, *settings)
+            line(len(groups), len(selected), len(bursts))
+            for key, rows in groups.items():
+                rows.sort(key=lambda s: (s["q"][0], s["effort"], s["f"]))
+                idx = np.linspace(0, len(rows) - 1, min(len(rows), 16), dtype=int)
+                line(*key, len(idx))
+                for j in idx:
+                    s = rows[j]
+                    line(s["f"], s["effort"], *s["q"], *s["residual"])
+            for m, (quality, f, e, air, v, _) in selected:
+                line(m, f, e, quality, air, *v)
+            for place, v in bursts.items():
+                line(place, len(v), *v)
+        estimates = profile_query(candidate, test)
+
+        def held_out(params, regions):
+            return (
+                float(np.mean([loss(row, params, q) for row, q in zip(test, regions)]))
+                if test
+                else None
+            )
+
+        original = [row["q"] for row in test]
+        reference = held_out(DEFAULT, original)
+        base = held_out(p, original)
+        local = held_out(p, estimates)
+        candidate.replace(out)
     return {
         "train_segments": len(train),
-        "skipped_or_test": len(data) - len(train),
+        "skipped_or_test": len(skipped) + len(data) - len(train),
+        "skipped_segments": len(skipped),
+        "held_out_segments": len(data) - len(train),
+        "held_out_scored": len(test),
         "physical": p.tolist(),
         "pulses": len(selected),
         "bursts": len(bursts),
         "buckets": len(groups),
         "lag_pairs": pairs,
         "tau_seconds": tau,
-        "held_out_base_loss": float(np.mean(test)) if test else None,
+        "held_out_default_loss": reference,
+        "held_out_base_loss": base,
+        "held_out_local_loss": local,
         "bytes": out.stat().st_size,
     }
 

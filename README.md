@@ -15,7 +15,7 @@ make test
 make demo
 ```
 
-Listen to `build/trajectory.wav` for the hand-authored gestures and `build/demo.wav` for the analyzed and resynthesized version. The demo also produces four renderer comparisons and a synthetic target profile. It uses the same synthetic material for calibration and demonstration, so its scores cannot establish generalization.
+Listen to `build/trajectory.wav` for the hand-authored gestures and `build/demo.wav` for the analyzed and resynthesized version. The demo also produces four renderer comparisons and a synthetic target profile. A second gesture sequence in `build/held.wav` is excluded from fitting. Compare it with `build/held-demo.wav` to see how the fitted profile performs on a different synthetic sequence. Both sequences use the same source synthesizer.
 
 ## Convert a recording
 
@@ -67,6 +67,6 @@ This opens the devices for 30 seconds. It prints callback losses, maximum queue 
 | Projection, validation and replay | `packet.hpp`, `profile.hpp`, `render.hpp` |
 | Callback adapters and CLI | `include/capt/live.hpp`, `src/device.hpp`, `src/main.cpp` |
 | Guided enrollment and independent control | `tools/enroll.py`, `tools/drive.py`, `src/calibration.cpp` |
-| Metrics, stress and tests | `tools/evaluate.py`, `tools/pitch_probe.py`, `tools/stress.cpp`, `tests/` |
+| Metrics, stress and tests | `tools/evaluate.py`, `tools/digit_trial.py`, `tools/pitch_probe.py`, `tools/stress.cpp`, `tests/` |
 
 Read [implementation decisions](docs/design.md), [experiments](docs/experiments.md) and [test results](docs/results.md). Run `build/capt --help` for options. Build output, target profiles and recordings are excluded from Git.

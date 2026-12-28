@@ -2,7 +2,6 @@
 
 import csv
 import json
-import shutil
 import struct
 import subprocess
 import sys
@@ -15,6 +14,7 @@ from scipy.io.wavfile import write
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from acoustics import audio, covariance, measure
+from digit_trial import classify, descriptor, partitions
 from drive import drive, factorial
 from enroll import compile_profile
 from evaluate import compare, events, leakage, packets, privacy, ratings, wer
@@ -42,9 +42,29 @@ def test(d):
     drive(ROOT / "examples/trajectory.json", score)
     run("render", score, d / "trajectory.wav")
     manifest = d / "enrollment.json"
-    shutil.copyfile(ROOT / "examples/enrollment.json", manifest)
+    data = json.loads((ROOT / "examples/enrollment.json").read_text())
+    manifest.write_text(json.dumps(dict(data, recordings=data["recordings"][:1])))
     report = compile_profile(manifest, voice, 1.0)
     assert report["pulses"] and report["bursts"] and report["lag_pairs"][8]
+    # An independent synthetic sequence must have no effect on fitting.
+    drive(ROOT / "examples/held.json", d / "held.capt")
+    run("render", d / "held.capt", d / "held.wav")
+    held = d / "split.json"
+    held.write_text(json.dumps(data))
+    profile = d / "split.voice"
+    result = compile_profile(held, profile, 1.0)
+    assert profile.read_bytes() == voice.read_bytes()
+    assert result["held_out_scored"] == 4
+    for mode in ["default", "base", "local"]:
+        assert np.isfinite(result[f"held_out_{mode}_loss"])
+    for split, path in [("typo", "held.wav"), ("test", "./trajectory.wav")]:
+        data["recordings"][1].update(split=split, file=path)
+        held.write_text(json.dumps(data))
+        with np.testing.assert_raises(ValueError):
+            compile_profile(held, profile, 1.0)
+        assert profile.read_bytes() == voice.read_bytes()
+    with np.testing.assert_raises(ValueError):
+        compile_profile(manifest, d / "trajectory.wav", 1.0)
     factorial(score, voice)
     assert len({score.with_suffix(f".{x}.wav").read_bytes() for x in "ABCD"}) == 4
     src = d / "source.wav"
@@ -160,6 +180,16 @@ def test(d):
         tone = (0.3 * np.sin(2 * np.pi * np.cumsum(freq) / 48000)).astype("f")
         pitch = measure(tone)[:, 1]
         assert abs(pitch[-1] / f - 1) < 0.03
+    assert partitions(45, 10, 5) == (range(45, 50), range(10, 15))
+    for bad in [(1, 5, 5), (0, 5, 46), (-1, 5, 5)]:
+        with np.testing.assert_raises(ValueError):
+            partitions(*bad)
+    x = descriptor(pcm)
+    y = descriptor(np.zeros(170))
+    assert np.isfinite(y).all()
+    assert classify(
+        np.stack([x, y, x, y]), np.array([True, True, False, False]), [1, 2, 1, 2]
+    ).all()
     print("CAPT enrollment, conversion, replay, evaluation and negative tests passed")
 
 

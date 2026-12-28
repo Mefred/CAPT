@@ -1,0 +1,11 @@
+{
+  "seed": 487,
+  "events": [
+    {"label": "silence", "hops": 20},
+    {"label": "n", "hops": 60, "pitch": -0.35},
+    {"label": "a", "hops": 96, "pitch": 0.2},
+    {"label": "s", "hops": 44},
+    {"label": "i", "hops": 112, "pitch": 0.65},
+    {"label": "silence", "hops": 36}
+  ]
+}

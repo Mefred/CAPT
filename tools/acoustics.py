@@ -1,6 +1,7 @@
 """Independent measurement routines shared by enrollment and evaluation."""
 
-from ctypes import CDLL, c_int
+import os
+from ctypes import CDLL, c_char_p, c_int
 from pathlib import Path
 
 import numpy as np
@@ -11,6 +12,7 @@ lib = CDLL(str(ROOT / "build/libcapt.so"))
 F = np.ctypeslib.ndpointer(dtype=np.float32, flags="C_CONTIGUOUS")
 I = np.ctypeslib.ndpointer(dtype=np.int32, flags="C_CONTIGUOUS")
 lib.capt_measure.argtypes = F, c_int, F
+lib.capt_profile_query.argtypes = c_char_p, c_int, I, F, F
 lib.capt_anchor.argtypes = c_int, F, I
 lib.capt_ir.argtypes = F, c_int, F, F
 for fn in (lib.capt_measure, lib.capt_anchor, lib.capt_ir):
@@ -91,6 +93,19 @@ def impulse(q, flags, params):
     ):
         raise ValueError("invalid impulse arguments")
     lib.capt_ir(q, int(flags), p, out)
+    return out.astype(float)
+
+
+def profile_query(file, segments):
+    meta = np.array(
+        [[s["flags"], s["place"], s["mode"]] for s in segments], dtype="i"
+    ).reshape(-1, 3)
+    x = np.array([[*s["q"], s["effort"], s["f"]] for s in segments], dtype="f").reshape(
+        len(segments), 18
+    )
+    out = np.empty((len(segments), 16), dtype="f")
+    if lib.capt_profile_query(os.fsencode(file), len(segments), meta, x, out):
+        raise ValueError("renderer rejected the compiled voice profile")
     return out.astype(float)
 
 
