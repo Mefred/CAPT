@@ -29,6 +29,21 @@ inline void devices(Live &engine, int seconds) {
     auto close = (void (*)(unsigned))symbol("SDL_CloseAudioDevice");
     auto error = (const char *(*)())symbol("SDL_GetError");
     auto quit = (void (*)())symbol("SDL_Quit");
+    // Stop callbacks on every exit, including validation or device failures.
+    struct Session {
+        void *lib;
+        void (*closeDevice)(unsigned);
+        void (*quitAudio)();
+        unsigned in = 0, out = 0;
+        ~Session() {
+            if (in)
+                closeDevice(in);
+            if (out)
+                closeDevice(out);
+            quitAudio();
+            dlclose(lib);
+        }
+    } session{lib, close, quit};
     if (init(16))
         throw std::runtime_error(error());
     DeviceSpec spec;
@@ -36,19 +51,15 @@ inline void devices(Live &engine, int seconds) {
     spec.callback = [](void *v, uint8_t *x, int n) {
         static_cast<Live *>(v)->capture(reinterpret_cast<float *>(x), n / 4);
     };
-    unsigned in = open(nullptr, 1, &spec, nullptr, 0);
+    unsigned in = session.in = open(nullptr, 1, &spec, nullptr, 0);
     if (!in)
         throw std::runtime_error(error());
     spec.callback = [](void *v, uint8_t *x, int n) {
         static_cast<Live *>(v)->playback(reinterpret_cast<float *>(x), n / 4);
     };
-    unsigned out = open(nullptr, 0, &spec, nullptr, 0);
-    if (!out) {
-        std::string reason = error();
-        close(in);
-        quit();
-        throw std::runtime_error(reason);
-    }
+    unsigned out = session.out = open(nullptr, 0, &spec, nullptr, 0);
+    if (!out)
+        throw std::runtime_error(error());
     auto until = std::chrono::steady_clock::now() + std::chrono::seconds(seconds);
     pause(out, 0);
     pause(in, 0);
@@ -59,11 +70,11 @@ inline void devices(Live &engine, int seconds) {
     engine.finish();
     while (!engine.done())
         engine.work();
-    std::this_thread::sleep_for(std::chrono::milliseconds(22));
-    close(in);
-    close(out);
-    quit();
-    dlclose(lib);
+    auto limit = std::chrono::steady_clock::now() + std::chrono::milliseconds(250);
+    while (!engine.playbackComplete() && std::chrono::steady_clock::now() < limit)
+        std::this_thread::sleep_for(std::chrono::microseconds(250));
+    pause(out, 1);
+    check(engine.playbackComplete(), "playback device stalled while draining");
     std::cerr << "hops " << engine.processed << " underflow_samples " << engine.underflows
               << " input_overruns " << engine.overruns << " late_blocks " << engine.late << " degraded "
               << engine.degraded << " drops " << engine.drops << " predicted_misses " << engine.misses

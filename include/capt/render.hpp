@@ -288,6 +288,19 @@ class Renderer {
             out[n] = tanhf(1.6f * y * recover);
             check(std::isfinite(out[n]), "nonfinite acoustic output");
         }
+        // Keep the filter states away from subnormal arithmetic in long
+        // closures and pauses, well below the useful range of PCM.
+        auto quiet = [](float &v) {
+            if (std::abs(v) < 1e-20f)
+                v = 0;
+        };
+        quiet(breath1);
+        quiet(breath2);
+        quiet(guide.last);
+        for (auto &v : guide.right)
+            quiet(v);
+        for (auto &v : guide.left)
+            quiet(v);
         freq = f;
         amplitude = gain;
         shape = target;

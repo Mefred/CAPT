@@ -223,6 +223,49 @@ void search() {
         overloaded.work();
     REQUIRE(overloaded.overruns && overloaded.drops);
 }
+void callback_contract() {
+    Atlas atlas;
+    atlas.build(96);
+    Profile p;
+    Config cfg;
+    Live live(atlas, p, cfg, 37);
+    Analyzer direct(atlas, cfg);
+    Renderer synth(p, 37);
+    Emission e;
+    std::vector<float> want(6 * H, 0);
+    auto append = [&] {
+        auto pcm = synth.render(e.packet, cfg.mode, e.valid);
+        want.insert(want.end(), pcm.begin(), pcm.begin() + e.valid);
+    };
+    for (int hop = 0; hop < 13; hop++) {
+        Block x;
+        for (int j = 0; j < H; j++)
+            x[j] = .17f * sinf(2 * pi * 160 * (H * hop + j) / rate);
+        int n = hop == 12 ? 31 : H;
+        if (direct.push(x, e, n))
+            append();
+        live.capture(x.data(), 13);
+        live.capture(x.data() + 13, n - 13);
+        while (live.work()) {
+        }
+        REQUIRE(!live.done());
+    }
+    live.finish();
+    while (!live.done())
+        live.work();
+    while (direct.flush(e))
+        append();
+    std::vector<float> actual(want.size() + 500, 1);
+    int offset = 0;
+    for (int n : {39, 64, 120, 300, 512}) {
+        live.playback(actual.data() + offset, n);
+        offset += n;
+    }
+    live.playback(actual.data() + offset, int(actual.size()) - offset);
+    REQUIRE(live.playbackComplete() && !live.underflows && !live.late);
+    REQUIRE(std::equal(want.begin(), want.end(), actual.begin()));
+    REQUIRE(std::all_of(actual.begin() + want.size(), actual.end(), [](float v) { return v == 0; }));
+}
 void physical() {
     Junction j;
     j.set(1, 3);
@@ -340,6 +383,7 @@ int main() try {
     wire();
     replay_properties();
     search();
+    callback_contract();
     physical();
     observations();
     std::cout << "CAPT core tests passed\n";

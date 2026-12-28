@@ -50,11 +50,12 @@ class Live {
     bool playing = false, loaded = false, drained = false;
     std::atomic<bool> ended{false};
     std::atomic<uint64_t> captured{0}, played{0};
-    float last = 0, drift = 0;
+    float last = 0, priorEnd = 0, fraction = 0, filteredError = 0;
     double estimate = 900;
     void enqueue(const Emission &e) {
         uint64_t deadline = e.output;
-        if (deadline <= played.load() && (e.packet.get(0, 16) & Release)) {
+        if ((e.packet.get(0, 16) & Release) &&
+            deadline + position(e.packet.get(214, 4)) < played.load()) {
             // Do not start or re-trigger a burst whose onset deadline has expired.
             auto silence = Control{};
             silence.flags = Unknown;
@@ -98,6 +99,8 @@ class Live {
         ended.store(true);
     }
     bool done() const { return drained; }
+    // Call from the worker after finish. Avoid a guessed timer at stream end.
+    bool playbackComplete() const { return drained && played.load() >= captured.load() + delay; }
     bool work() {
         TimedBlock b;
         Emission e;
@@ -136,11 +139,12 @@ class Live {
     }
     // One consumer. Deadlines are on the capture sample clock; discard expired prefixes.
     void playback(float *dst, int n) {
-        uint64_t head = captured.load();
+        const bool ending = ended.load();
+        const uint64_t head = captured.load();
         if (!playing) {
-            // Arm on a real capture callback. One callback of extra protection
-            // accommodates devices that invoke capture and playback out of phase.
-            if (head < unsigned(n + H) && !ended.load()) {
+            // Keep four extra hops in reserve at the device boundary, separate
+            // from algorithmic lookahead. A short file can drain immediately.
+            if (head < unsigned(n + 4 * H) && !ending) {
                 std::fill_n(dst, n, 0);
                 return;
             }
@@ -149,7 +153,7 @@ class Live {
         playing = true;
         // A stalled device is a clock discontinuity, not oscillator drift.
         // Hold playback without consuming audio when it has overtaken capture.
-        if (!ended.load() && playTime > head + H) {
+        if (!ending && playTime > head + H) {
             for (int i = 0; i < n; i++) {
                 last *= .96f;
                 dst[i] = last;
@@ -157,12 +161,25 @@ class Live {
             underflows += n;
             return;
         }
-        if (!ended.load() && head > playTime + unsigned(n) + clockOffset + 3 * H) {
+        if (!ending && head > playTime + unsigned(n) + clockOffset + 5 * H) {
             playTime = head - unsigned(n) - clockOffset;
             corrections++;
-            drift = 0;
+            filteredError = fraction = 0;
         }
+        // Clock feedback uses an average over callbacks, not individual sample
+        // arrival times. Deadband absorbs ordinary device phase and jitter.
+        const float error = float(double(head) - double(playTime) - clockOffset - n);
+        filteredError += std::min(1.f, n / 2400.f) * (error - filteredError);
+        float excess = filteredError - clip(filteredError, -H * .65f, H * .65f);
+        float normal = clip(excess / 96000.f, -.0005f, .0005f);
+        float rescue = clip((excess - clip(excess, -H, H)) / 10000.f, -.015f, .015f);
+        const float step = ending ? 0 : normal + rescue;
         for (int i = 0; i < n; i++) {
+            if (ending && playTime >= head + delay) {
+                // Post-roll requested by the audio driver is not a deadline miss.
+                std::fill(dst + i, dst + n, 0);
+                break;
+            }
             if (!loaded) {
                 loaded = output.pop(playBlock);
                 reading = 0;
@@ -174,30 +191,31 @@ class Live {
             }
             if (loaded && playTime >= playBlock.start) {
                 reading = int(playTime - playBlock.start);
-                last = playBlock.pcm[reading];
-                if (reading + 1 >= playBlock.valid)
-                    loaded = false;
+                float prev = reading ? playBlock.pcm[reading - 1] : priorEnd;
+                last = std::lerp(playBlock.pcm[reading], prev, fraction);
+                // A negative clock correction repeats a sample. Keep its
+                // block alive until the logical read cursor actually advances.
             } else {
                 if (playTime >= uint64_t(delay))
                     underflows++;
                 last *= .96f;
             }
             dst[i] = last;
-            // Limit independent clock correction to one sample per 2000 output samples.
-            if (!ended.load() && playTime > rate / 2) {
-                float error = float(double(head) - double(playTime) - (n - i) - clockOffset);
-                drift += clip(error / 480000.f, -.0005f, .0005f);
-            }
-            if (drift >= 1) {
+            fraction -= step;
+            playTime++;
+            if (fraction < 0) {
+                fraction += 1;
                 playTime++;
-                drift--;
+                corrections++;
+            } else if (fraction >= 1) {
+                fraction -= 1;
+                playTime--;
                 corrections++;
             }
-            if (drift <= -1) {
-                drift++;
-                corrections++;
-            } else
-                playTime++;
+            if (loaded && playTime >= playBlock.start + playBlock.valid) {
+                priorEnd = playBlock.pcm[playBlock.valid - 1];
+                loaded = false;
+            }
         }
         played.store(playTime);
     }

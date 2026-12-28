@@ -5,7 +5,7 @@ HEADERS := $(wildcard include/capt/*.hpp)
 all: build/capt build/libcapt.so
 build:
 	mkdir -p build
-build/capt: src/main.cpp $(HEADERS) | build
+build/capt: src/main.cpp src/device.hpp $(HEADERS) | build
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) $< -o $@ -ldl -pthread
 build/libcapt.so: src/calibration.cpp $(HEADERS) | build
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -fPIC -shared $< -o $@

@@ -43,6 +43,9 @@ int main(int argc, char **argv) try {
     worker.finish();
     while (!worker.done())
         worker.work();
+    for (int i = 0; i < 32 && !worker.playbackComplete(); i++)
+        worker.playback(out, H);
+    check(worker.playbackComplete(), "incomplete playback");
     std::sort(stats.begin(), stats.end());
     double mean = std::accumulate(stats.begin(), stats.end(), 0.) / total;
     rusage usage{};
