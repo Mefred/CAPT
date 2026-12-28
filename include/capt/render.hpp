@@ -59,7 +59,8 @@ class Renderer {
     const Pulse *current = nullptr, *pending = nullptr, *old = nullptr;
     float phase = 0, cross = 1, jitter = 0, shimmer = 0, freq = 0, amplitude = 0, recover = 1;
     float breath1 = 0, breath2 = 0;
-    float prevNoise = 0, burstGain = 0, burstNoise = 0;
+    JetState turbulence;
+    float burstGain = 0, burstNoise = 0;
     int remaining = 0, burstIndex = 0, sealed = 0;
     unsigned sequence = 0;
     bool have = false, voicing = false;
@@ -197,6 +198,9 @@ class Renderer {
         else if (!(c.flags & Release))
             sealed = 0;
         int releaseAt = (c.flags & Release) ? position(c.offset) : -1;
+        Jet jetFilter(.5f + .5f * c.q[13]);
+        if (!(c.flags & Fric))
+            turbulence = {};
         float location = target.constriction;
         if (c.flags & Release)
             location = clip(.5f * (1 + c.q[13]) * p.tract.n, 1, p.tract.n - 1);
@@ -257,10 +261,10 @@ class Renderer {
             pressure.update(inactive ? 0 : .00018f * (1 + .45f * c.e[3]), area, bypass);
             float noise = rng.noise(), jet = 0;
             if ((c.flags & Fric) && !sealed) {
-                float shaped = (noise - .75f * prevNoise) / 1.25f;
+                float shaped = turbulence.step(noise, jetFilter);
                 jet = std::min(.17f, sqrtf(.18f * pressure.pa * pressure.flow)) * shaped * amp;
             }
-            prevNoise = noise;
+
             float external = 0;
             if (remaining > 0) {
                 if (burst)

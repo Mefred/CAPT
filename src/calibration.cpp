@@ -14,6 +14,8 @@ void capt_ir(float *q, int flags, float *params, float *y) {
     std::copy_n(q, 16, v.begin());
     Anatomy t{int(params[0]), params[1], params[2], params[3], params[4], params[5]};
     impulse(y, 1536, v, flags, t);
+    if (flags & Fric)
+        Jet(.5f + .5f * v[13]).filter(y, 1536);
 }
 void capt_measure(float *pcm, int n, float *results) {
     Observer o;

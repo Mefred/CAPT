@@ -145,6 +145,7 @@ struct Support {
 };
 struct Observation {
     Support fast, hfTime, spectral, pitchTime, harmTime;
+    float center = 0, spread = 0;
     float energy = -120, delta = 0, hf = 0, zcr = 0, flux = 0, harm = 0, fric = 0, air = 0, release = 0,
           weight = 0;
     bool clipped = false, active = false, invalid = false, change = false, warm = false,
@@ -232,6 +233,15 @@ struct Observer {
                 o.hf += spec[i];
         }
         o.hf /= total;
+        float sum = 1e-18f;
+        for (int k = 1; k <= 213; k++) {
+            sum += spec[k];
+            o.center += k * spec[k];
+            o.spread += k * k * spec[k];
+        }
+        o.center /= sum;
+        o.spread = sqrtf(std::max(0.f, o.spread / sum - sq(o.center))) * (rate / 512.f);
+        o.center *= rate / 512.f;
         for (int i = -479; i < 0; i++)
             o.zcr += end[i - 1] * end[i] < 0 ? 1 / 479.f : 0;
         if (o.energy < floor + 6 && !o.clipped)

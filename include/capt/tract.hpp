@@ -1,5 +1,6 @@
 #pragma once
 #include "spectrum.hpp"
+#include "turbulence.hpp"
 namespace capt {
 constexpr int maxOral = 32, nasal = 16, lateral = 7, ports = maxOral + nasal + lateral;
 struct Anatomy {
@@ -142,11 +143,13 @@ inline void impulse(float *x, int count, const Q &q, unsigned flags, Anatomy t) 
         x[i] = w.tick(!noise && !i, (flags & Seal) ? int(roundf(s.constriction)) : 0, noise && !i,
                       s.constriction);
 }
-inline Bands predict(const Q &q, unsigned flags, int n, int count = 384) {
+inline Bands predict(const Q &q, unsigned flags, int n, int count = 768) {
     Vec<1024> x;
     impulse(x.data(), count, q, flags, Anatomy{n});
-    if (flags & (Fric | Release)) {
-        float pole = (flags & Fric) ? .75f : .6f;
+    if (flags & Fric)
+        Jet(.5f + .5f * q[13]).filter(x.data(), count);
+    else if (flags & Release) {
+        float pole = .6f;
         for (int i = count - 1; i > 0; --i)
             x[i] = (x[i] - pole * x[i - 1]) / sqrtf(1 + pole * pole);
         x[0] /= sqrtf(1 + pole * pole);

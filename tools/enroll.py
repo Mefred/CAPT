@@ -69,8 +69,8 @@ def model(s, params, q):
     power = np.abs(fft.rfft(impulse(q, s["flags"], params), 2048)) ** 2
     if not s["flags"] & (4 | 8):
         power /= (1 + (FREQ / 180) ** 2) ** 2 * (1 + (FREQ / 400) ** 2)
-    else:
-        pole = 0.75 if s["flags"] & 8 else 0.6
+    elif s["flags"] & 4:
+        pole = 0.6
         power *= 1 - 2 * pole * np.cos(2 * np.pi * FREQ / FS) / (1 + pole**2)
     b = 10 * np.log10(1e-12 + W @ power)
     return b - b.mean()

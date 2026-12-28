@@ -3,13 +3,30 @@
 #include "tract.hpp"
 #include <numeric>
 namespace capt {
-constexpr std::array<int, 9> lengths{19, 20, 22, 23, 24, 26, 27, 29, 30};
+constexpr std::array<int, 12> lengths{19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30};
 constexpr int anchors = 32;
 struct Node {
     Q q{};
     unsigned flags = 0, place = 0;
     std::array<unsigned, 8> edge{};
-    std::array<Bands, 9> cache{};
+    std::array<Bands, lengths.size()> cache{};
+    float center = 0, spread = 0;
+    // Integrate the power density over the linear bandwidth of each ERB channel.
+    void indexNoise() {
+        if (!(flags & Fric))
+            return;
+        const auto &b = cache[5];
+        float peak = *std::max_element(b.begin(), b.end());
+        float sum = 0, first = 0, second = 0;
+        for (int i = 0; i < 32; i++) {
+            float power = powf(10, (b[i] - peak) * .1f) * (bank.f[i + 2] - bank.f[i]);
+            sum += power;
+            first += power * bank.f[i + 1];
+            second += power * sq(bank.f[i + 1]);
+        }
+        center = first / sum;
+        spread = sqrtf(std::max(0.f, second / sum - sq(center)));
+    }
 };
 inline float placeLocation(unsigned p) {
     constexpr float location[] = {.6, .55, .6, .65, .98, .93, .86, .8, .73, .61, .49, .28, .08};
@@ -96,11 +113,12 @@ inline float halton(unsigned i, unsigned b) {
 inline float coverage(const Node &a, const Node &b, bool acoustic) {
     float d = 0;
     for (int i = 0; i < 32; i++)
-        d += std::min(1.f, sq((a.cache[4][i] - b.cache[4][i]) / 6));
+        d += std::min(1.f, sq((a.cache[5][i] - b.cache[5][i]) / 6));
     return .35f * distance(a.q, b.q) + .15f * std::popcount((a.flags ^ b.flags) & 2047u) / 16 +
            (acoustic ? .5f * d / 32 : 0);
 }
 struct Atlas {
+    static constexpr unsigned cacheVersion = 0x2104;
     std::vector<Node> nodes;
     void build(int count, bool acoustic = true) {
         check(count >= 64 && count <= 32768 && count % 16 == 0,
@@ -149,7 +167,7 @@ struct Atlas {
                     if (v.q[12] > .7f && std::abs(v.q[11] - v.q[13]) < .12f)
                         v.q[12] = 0;
                 }
-                v.cache[4] = predict(v.q, v.flags, 24);
+                v.cache[5] = predict(v.q, v.flags, 24);
                 float near = 1e6;
                 for (int j = 0; j < std::min(i, anchors); j++)
                     near = std::min(near, coverage(v, nodes[j], acoustic));
@@ -193,9 +211,10 @@ struct Atlas {
             std::partial_sort(local.begin(), local.begin() + 6, local.end());
             for (int j = 0; j < 6; j++)
                 v.edge[j + 2] = local[j].second;
-            for (int j = 0; j < 9; j++)
-                if (j != 4)
+            for (int j = 0; j < int(lengths.size()); j++)
+                if (j != 5)
                     v.cache[j] = predict(v.q, v.flags, lengths[j]);
+            v.indexNoise();
         }
         validate();
     }
@@ -207,6 +226,7 @@ struct Atlas {
             seen[id] = true;
             auto &v = nodes[id];
             check(v.place <= 16 && v.flags < 2048, "bad atlas node");
+            check(!(v.flags & Fric) || (v.place >= 4 && v.place <= 12), "invalid fricative place");
             for (float q : v.q)
                 check(std::isfinite(q) && std::abs(q) <= 1, "invalid geometry");
             for (auto &b : v.cache)
@@ -223,7 +243,7 @@ struct Atlas {
                   "missing landmark");
     }
     void save(std::ostream &o) const {
-        write32(o, atlasVersion);
+        write32(o, cacheVersion);
         write32(o, nodes.size());
         for (auto &v : nodes) {
             for (float q : v.q)
@@ -238,7 +258,7 @@ struct Atlas {
         }
     }
     void load(std::istream &i) {
-        check(read32(i) == atlasVersion, "incompatible atlas");
+        check(read32(i) == cacheVersion, "incompatible atlas");
         auto n = read32(i);
         check(n >= 64 && n <= 32768, "invalid node count");
         nodes.resize(n);
@@ -252,6 +272,7 @@ struct Atlas {
             for (auto &b : v.cache)
                 for (float &x : b)
                     x = readFloat(i);
+            v.indexNoise();
         }
         validate();
         check(i.peek() == EOF, "trailing atlas data");

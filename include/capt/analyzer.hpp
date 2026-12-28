@@ -47,7 +47,7 @@ struct Counters {
     unsigned proposed = 0, screened = 0, retained = 0;
     unsigned proposedEvents = 0, screenedEvents = 0, retainedEvents = 0;
 };
-// Always run the quota pass before truncation, even on the approximate screen.
+// Reserve compatible closures before truncating the ranked candidates.
 inline int select(Path *paths, int n, int limit, bool protect, Counters &stats) {
     std::sort(paths, paths + n);
     int reserved = 0;
@@ -121,7 +121,7 @@ struct Nuisance {
     static float score(const Bands &measured, const Node &v, float len, float color,
                        const Bands *exact = nullptr) {
         int i = 0;
-        while (i < 7 && lengths[i + 1] < len)
+        while (i < int(lengths.size()) - 2 && lengths[i + 1] < len)
             ++i;
         float w = clip((len - lengths[i]) / (lengths[i + 1] - lengths[i]), 0, 1);
         float s = 0;
@@ -297,6 +297,19 @@ class Analyzer {
                 if (opening)
                     event += 4 * huber((burst - (place == 4 ? .03f : place == 9 ? .35f : 1.2f)) / .32f);
                 cost += .25f * event / 2;
+                if (o.fric > .45f && (v.flags & Fric)) {
+                    // A moving gesture can pass through the next place. Keep its
+                    // instantaneous spectrum and the class landmark in agreement.
+                    const Node &landmark = a.nodes[place + 4];
+                    const float c = (v.center + landmark.center) * 12 / nuisance.length;
+                    const float bw = (v.spread + landmark.spread) * 12 / nuisance.length;
+                    // Bound the influence of mixed transitions and unfamiliar microphone filters.
+                    cost +=
+                        .06f * huber((v.q[13] - placeLocation(place)) / .05f) +
+                        o.fric *
+                            std::min(.6f, .18f * huber((o.center - c) / std::max(600.f, c * .18f)) +
+                                              .15f * huber(log2f((o.spread + 200) / (bw + 200)) / .55f));
+                }
                 support = .4f;
                 // A coupled nasal cavity must explain a low resonance or enough spectral gain.
                 if (flags & Nose)
@@ -322,8 +335,11 @@ class Analyzer {
                     support += .05f;
                 }
                 if (o.spectral.fresh) {
-                    p.spectral =
-                        .7f * o.weight * Nuisance::score(o.bands, v, nuisance.length, nuisance.tilt);
+                    const Bands *exact = cfg.refine && !cfg.reference
+                                             ? &v.cache[int(roundf(nuisance.length)) - lengths.front()]
+                                             : nullptr;
+                    p.spectral = .7f * o.weight *
+                                 Nuisance::score(o.bands, v, nuisance.length, nuisance.tilt, exact);
                     cost += p.spectral;
                     support += .35f * o.weight;
                     if (o.poles.freq[0]) {
@@ -371,7 +387,7 @@ class Analyzer {
             constexpr int recovery[] = {1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12,
                                         13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 29, 30};
             for (int j = 0; j < 24; j++)
-                propose(j % std::min(size, 4), recovery[j], regime, o.pitch.f);
+                propose(0, recovery[j], regime, o.pitch.f);
         }
         check(stats.accepted > 0, "no legal continuation");
         int n = stats.accepted;
@@ -383,9 +399,7 @@ class Analyzer {
             }
         };
         inventory(n, stats.proposed, stats.proposedEvents);
-        if (cfg.refine && !closed && o.spectral.fresh && !o.degraded) {
-            if (!cfg.reference)
-                n = select(work.data(), n, 32, cfg.diverse, stats);
+        if (cfg.reference && !closed && o.spectral.fresh && !o.degraded) {
             std::array<unsigned, cap> ids{};
             Vec<cap> scores{};
             for (int i = 0; i < n; i++) {
@@ -396,7 +410,8 @@ class Analyzer {
                 while (k < stats.refined && ids[k] != s.id)
                     ++k;
                 if (k == stats.refined) {
-                    auto exact = predict(v.q, v.flags, int(roundf(nuisance.length)), 768);
+                    int length = int(roundf(nuisance.length));
+                    auto exact = predict(v.q, v.flags, length);
                     ids[k] = s.id;
                     scores[k] = .7f * o.weight *
                                 Nuisance::score(o.bands, v, nuisance.length, nuisance.tilt, &exact);

@@ -56,7 +56,7 @@ Use headphones to prevent feedback. With the SDL2 runtime installed and the defa
 build/capt live 30 --atlas build/full.atlas --profile target.voice
 ```
 
-This opens the devices for 30 seconds. It prints callback losses, maximum queue age and fallback counts. The default timeline assigns 15 ms from the first represented sample, including one capture hop, three lookahead hops and two reserve hops. Device startup, driver buffers, pitch settling, computation and physical propagation can add delay. There is no hard scheduling guarantee. If refinement is too expensive, measure `--no-refine` on the same material. No fallback passes source audio through.
+This opens the devices for 30 seconds. It prints callback losses, maximum queue age and fallback counts. The default timeline assigns 15 ms from the first represented sample, including one capture hop, three lookahead hops and two reserve hops. Device startup, driver buffers, pitch settling, computation and physical propagation can add delay. There is no hard scheduling guarantee. Precomputed integer-length responses keep online analysis independent of direct tract simulations. Rebuild any earlier atlas with `make atlas` after updating. No fallback passes source audio through.
 
 ## Project guide
 

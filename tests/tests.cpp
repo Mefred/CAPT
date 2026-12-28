@@ -154,6 +154,22 @@ void search() {
     REQUIRE(d <= .101f && age[3] == 255);
     Atlas a;
     a.build(128);
+    // A lookup must agree with a fresh, long impulse at every supported length.
+    for (int id : {1, 9, 10, 11, 23, 27}) {
+        const auto &node = a.nodes[id];
+        for (size_t j = 0; j < lengths.size(); ++j)
+            REQUIRE(node.cache[j] == predict(node.q, node.flags, lengths[j]));
+    }
+    for (float location : {.28f, .61f, .8f, .86f, .93f, .98f}) {
+        Jet filter(location);
+        JetState z;
+        float power = 0;
+        for (int n = 0; n < 2 * Jet::taps; n++)
+            power += sq(z.step(n == 0, filter));
+        REQUIRE(std::abs(power - 1) < 1e-5f);
+    }
+    REQUIRE(a.nodes[10].center > a.nodes[11].center + 1500);
+    REQUIRE(a.nodes[9].spread > a.nodes[10].spread);
     Config cfg;
     cfg.refine = false;
     Analyzer analyzer(a, cfg);
