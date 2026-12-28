@@ -1,0 +1,9 @@
+build/
+*.wav
+*.capt
+*.atlas
+*.voice
+*.private.*
+__pycache__/
+.ruff_cache/
+.venv/

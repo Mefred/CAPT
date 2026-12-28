@@ -1,0 +1,164 @@
+"""End-to-end tests use independently specified controls and synthetic audio only."""
+
+import csv
+import json
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from scipy.io.wavfile import write
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from acoustics import audio, covariance, measure
+from drive import drive, factorial
+from enroll import compile_profile
+from evaluate import compare, events, leakage, packets, privacy, ratings, wer
+
+
+def run(*args, fail=False):
+    result = subprocess.run(
+        [ROOT / "build/capt", *map(str, args)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if fail:
+        assert result.returncode == 1, (args, result.stderr)
+    else:
+        assert result.returncode == 0, (args, result.stderr)
+    return result.stdout
+
+
+def test(d):
+    atlas = d / "test.atlas"
+    run("atlas", atlas, 128)
+    score = d / "trajectory.capt"
+    voice = d / "target.voice"
+    drive(ROOT / "examples/trajectory.json", score)
+    run("render", score, d / "trajectory.wav")
+    manifest = d / "enrollment.json"
+    shutil.copyfile(ROOT / "examples/enrollment.json", manifest)
+    report = compile_profile(manifest, voice, 1.0)
+    assert report["pulses"] and report["bursts"] and report["lag_pairs"][8]
+    factorial(score, voice)
+    assert len({score.with_suffix(f".{x}.wav").read_bytes() for x in "ABCD"}) == 4
+    src = d / "source.wav"
+    pcm = audio(d / "trajectory.wav")
+    write(src, 48000, np.r_[pcm, np.zeros(17, "f")])
+    trace = d / "trace.private.csv"
+    stream = d / "performance.capt"
+    wav = d / "converted.wav"
+    opts = [
+        "--mode",
+        "fidelity",
+        "--seed",
+        76,
+        "--atlas",
+        atlas,
+        "--tail-ms",
+        7,
+        "--sing",
+    ]
+    run("analyze", src, stream, *opts, "--trace", trace)
+    run("convert", src, wav, *opts, "--profile", voice)
+    src.unlink()
+    run("render", stream, d / "replayed.wav", "--profile", voice)
+    assert wav.read_bytes() == (d / "replayed.wav").read_bytes()
+    x = audio(wav)
+    assert len(x) == len(pcm) + 17 + 7 * 48 and np.std(x) > 1e-5 and np.max(abs(x)) <= 1
+    data = stream.read_bytes()
+    assert data[:8] == b"CAPTDSP3" and struct.unpack_from("<I", data, 40)[0] == 17
+    assert len(data) == 48 + 36 * (len(pcm) // 120 + 1)
+    r = packets(stream)
+    assert r["end"].sum() == 1 and r["end"][-1] and 2 in r["tag"]
+    t = np.genfromtxt(trace, names=True, delimiter=",")
+    assert np.all(t["output"] - t["represented"] == 720)
+    assert np.max(t["required"] - t["represented"]) <= 479
+    assert np.all(t["attempts"] <= 192) and np.all(t["refined"] <= 32)
+    assert np.all(t["accepted"] + t["duplicates"] + t["rejected"] == t["attempts"])
+    for name, content in [
+        ("short", data[:-1]),
+        ("extra", data + b"\x00"),
+        ("del", data[:48] + data[84:]),
+        ("reserved", data[:83] + b"\xff" + data[84:]),
+        ("version", b"bad" + data[3:]),
+    ]:
+        path = d / name
+        path.write_bytes(content)
+        run("inspect", path, fail=True)
+    b = d / "balanced.capt"
+    s = d / "strong.capt"
+    run("project", stream, b, "--mode", "balanced")
+    run("project", stream, s, "--mode", "strong")
+    run("project", b, d / "nested", "--mode", "strong")
+    assert (d / "nested").read_bytes() == s.read_bytes()
+    assert np.all(packets(s)["u"] == -1)
+    run("project", s, d / "finer", "--mode", "fidelity", fail=True)
+    run("analyze", wav, wav, fail=True)
+    for n in [1, 119, 120, 121, 1440]:
+        tiny = d / "tiny.wav"
+        write(tiny, 48000, np.full(n, 0.12, "f"))
+        run("convert", tiny, d / "small.wav", "--atlas", atlas)
+        assert len(audio(d / "small.wav")) == n
+    write(tiny, 48000, np.zeros(3200, "f"))
+    run("convert", tiny, d / "quiet.wav", "--atlas", atlas)
+    assert not audio(d / "quiet.wav").any()
+    write(tiny, 16000, np.zeros(500, "f"))
+    run("convert", tiny, d / "bad.wav", "--atlas", atlas, fail=True)
+    for kind in ["greedy", "fixed", "partial", "diverse"]:
+        run(
+            "analyze",
+            wav,
+            d / "opt",
+            "--atlas",
+            atlas,
+            "--decoder",
+            kind,
+            "--no-refine",
+            "--no-adapt",
+            "--lag",
+            0,
+        )
+    annotations = d / "events.json"
+    annotations.write_text(
+        json.dumps(json.loads(manifest.read_text())["recordings"][0])
+    )
+    assert events(stream, trace, annotations)
+    assert compare(d / "trajectory.wav", d / "trajectory.wav")["voicing_accuracy"] == 1
+    assert leakage(wav, wav)["max_fragment_correlation"] > 0.99
+    assert wer(["a", "b"], ["a", "c"]) == 0.5
+    (d / "ratings").write_text(
+        "listener,speaker,utterance,naturalness,abx\na,b,c,3,1\n"
+    )
+    assert ratings(d / "ratings")["naturalness"]["mean"] == 3
+    with (d / "cohort").open("w") as f:
+        w = csv.writer(f)
+        w.writerow(["speaker", "session", "split", "wav", "packets"])
+        for split in ["train", "test"]:
+            for i, (audiofile, packet) in enumerate(
+                [(wav, stream), (d / "trajectory.wav", score)]
+            ):
+                w.writerow([i, split, split, audiofile.name, packet.name])
+    assert privacy(d / "cohort")["balanced_chance"] == 0.5
+    try:
+        covariance(np.zeros((4, 32)), 4)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("invalid lag")
+    for a, f in [(120, 200), (160, 250), (180, 90), (100, 175)]:
+        freq = np.repeat([a, f], 4800)
+        tone = (0.3 * np.sin(2 * np.pi * np.cumsum(freq) / 48000)).astype("f")
+        pitch = measure(tone)[:, 1]
+        assert abs(pitch[-1] / f - 1) < 0.03
+    print("CAPT enrollment, conversion, replay, evaluation and negative tests passed")
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(dir=ROOT / "build") as tmp:
+        test(Path(tmp))

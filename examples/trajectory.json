@@ -1,0 +1,14 @@
+{
+  "seed": 73,
+  "events": [
+    {"label": "silence", "hops": 12},
+    {"label": "s", "hops": 36},
+    {"label": "i", "hops": 96, "pitch": 0.4},
+    {"label": "close_t", "hops": 32, "deferred": true},
+    {"label": "t", "hops": 1, "offset": 4},
+    {"label": "aspirate", "hops": 9},
+    {"label": "a", "hops": 115, "pitch": -0.2},
+    {"label": "n", "hops": 28},
+    {"label": "silence", "hops": 35}
+  ]
+}

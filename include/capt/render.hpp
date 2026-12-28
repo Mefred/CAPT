@@ -1,0 +1,294 @@
+#pragma once
+#include "packet.hpp"
+#include "profile.hpp"
+namespace capt {
+struct RenderOptions {
+    bool pure = false, primitives = true, dynamics = true, micro = true, distributed = true,
+         residuals = true, scattering = true;
+};
+struct Pressure {
+    float pa = 0, flow = 0;
+    void update(float mean, float area, float bypass) {
+        // Flow m^3/s, area cm^2, effective compliance m^3/Pa.
+        float factor = .65e-4f * sqrtf(2 * pa / 1.204f);
+        flow = std::min(area * factor, mean + pa * 2e-8f * rate);
+        float out = flow + bypass * factor;
+        pa = clip(pa + (mean - out) / (rate * 2e-8f), 0, 900);
+    }
+    float vent() {
+        float v = pa;
+        pa = 0;
+        return v;
+    }
+};
+// Parallel fixed-bandwidth resonators for the controlled filter ablation.
+class FormantFilter {
+    Vec<3> a{}, b{}, r{}, k{};
+    float last = 0;
+
+  public:
+    void configure(const Q &q) {
+        Vec<3> f{550 - 310 * q[1] + 140 * q[5], 1550 + 660 * q[0] - 220 * q[7],
+                 2600 - 400 * q[7] - 280 * q[3]};
+        for (int i = 0; i < 3; i++) {
+            r[i] = expf(-pi * (95 + 35 * i) / rate);
+            k[i] = 2 * r[i] * cosf(2 * pi * f[i] / rate);
+        }
+    }
+    float tick(float x) {
+        float out = 0;
+        for (int i = 0; i < 3; i++) {
+            float v = clip((1 - r[i]) * x + k[i] * a[i] - sq(r[i]) * b[i], -4, 4);
+            b[i] = a[i];
+            a[i] = v;
+            out += v;
+        }
+        float y = out - last;
+        last = out;
+        return y;
+    }
+};
+class Renderer {
+    const Profile &p;
+    RenderOptions opt;
+    Guide guide;
+    Random rng;
+    FormantFilter filter;
+    int unknownSamples = 0;
+    Pulse modal, pressed, breathy;
+    const Pulse *current = nullptr, *pending = nullptr, *old = nullptr;
+    float phase = 0, cross = 1, jitter = 0, shimmer = 0, freq = 0, amplitude = 0, recover = 1;
+    float breath1 = 0, breath2 = 0;
+    float prevNoise = 0, burstGain = 0, burstNoise = 0;
+    int remaining = 0, burstIndex = 0, sealed = 0;
+    unsigned sequence = 0;
+    bool have = false, voicing = false;
+    const Burst *burst = nullptr;
+    Q posture{};
+    Shape shape;
+    Pressure pressure;
+    const Pulse *choose(const Control &c, float f, const Pulse &base) {
+        const Pulse *best = nullptr;
+        float min = 1e6;
+        if (opt.primitives)
+            for (auto &v : p.pulses[c.regime]) {
+                float corr = similarity(v.table[0], base.table[0]);
+                if (corr < -.45f)
+                    continue;
+                float join = current ? 2 - 2 * similarity(v.table[0], current->table[0]) : 0;
+                float d = sq(log2f(f / v.freq)) + .2f * sq(c.e[3] - v.effort) + .15f * join +
+                          .4f * (1 - v.quality);
+                if (d < min) {
+                    min = d;
+                    best = &v;
+                }
+            }
+        return best;
+    }
+    struct Mix {
+        float beta = 0, gain = 1, asp = 0;
+    };
+    Mix blend(const Pulse *v, const Pulse &base, float f) const {
+        if (!v)
+            return {};
+        float corr = similarity(v->table[0], base.table[0]);
+        if (corr < -.45f)
+            return {};
+        float b = opt.pure ? 1 : v->quality * expf(-1.5f * sq(log2f(f / v->freq)));
+        return {b, clip(1 / sqrtf(std::max(.01f, sq(b) + sq(1 - b) + 2 * b * (1 - b) * corr)), .5f, 2),
+                b * v->aspiration};
+    }
+    void wrap(bool irregular) {
+        if (opt.micro) {
+            jitter =
+                clip(.65f * jitter + (p.jitter + (irregular ? .04f : 0)) * rng.noise(), -.12f, .12f);
+            shimmer = clip(.6f * shimmer + p.shimmer * rng.noise(), -.25f, .25f);
+        }
+        if (cross >= 1 && pending != current) {
+            old = current;
+            current = pending;
+            cross = 0;
+        }
+    }
+
+  public:
+    unsigned releases = 0, rangeClamps = 0;
+    Renderer(const Profile &target, unsigned seed = 1, RenderOptions options = {})
+        : p(target), opt(options), guide(p.tract), rng{seed}, modal(analytical(p.oq)),
+          pressed(analytical(p.oq - .11f)), breathy(analytical(std::min(.95f, p.oq + .14f))),
+          shape(geometry({}, 0, p.tract)) {
+        check(seed, "zero seed");
+        guide.configure(shape);
+    }
+    float energy() const { return guide.energy(); }
+    Block render(const Packet &packet, Mode mode, int valid = H) {
+        auto c = decode(packet, mode);
+        Block out{};
+        check(valid > 0 && valid <= H, "bad render length");
+        bool inactive = c.flags & (Quiet | Unknown), voiced = c.flags & Voice;
+        if (c.flags & Unknown)
+            remaining = 0;
+        else
+            unknownSamples = 0;
+        if (c.gap) {
+            unknownSamples = 4 * H;
+            have = false;
+            remaining = 0;
+            pressure = {};
+            sealed = 0;
+            posture = {};
+            jitter = shimmer = 0;
+            amplitude = 0;
+        }
+        if (c.recovery)
+            recover = 0;
+        if (c.flags & Release) {
+            check(!have || c.counter == ((sequence + 1) & 255), "duplicate or late release");
+            check(position(c.offset) < valid, "release outside hop");
+            sequence = c.counter;
+            have = true;
+        }
+        float pitch = p.ref;
+        if (c.tag == Speech)
+            pitch += p.spread * c.pitch;
+        if (c.tag == Melody)
+            pitch += c.pitch;
+        if (c.tag == Irregular)
+            pitch += 4 * c.pitch - 4;
+        float f = clip(hz(pitch), p.low, p.high);
+        if (voiced && f != hz(pitch))
+            rangeClamps++;
+        if (!freq)
+            freq = f;
+        float conservative = c.u >= .65f ? .68f : 1;
+        float gain =
+            inactive
+                ? 0
+                : clip(p.gain * expf(p.effort * c.e[0] + .18f * c.e[1] + .1f * c.e[3]) * conservative, 0,
+                       2);
+        auto &base = c.regime == 2 || c.e[4] > .65  ? breathy
+                     : c.regime == 3 || c.e[3] > .6 ? pressed
+                                                    : modal;
+        pending = voiced ? choose(c, f, base) : nullptr;
+        if (voiced && !voicing) {
+            phase = 0;
+            current = pending;
+            old = nullptr;
+            cross = 1;
+            freq = f;
+            amplitude = 0;
+        }
+        voicing = voiced;
+        Mix mix = blend(current, base, f), before = blend(old, base, f);
+        Q desired = (opt.residuals ? p.query(c, voiced ? f : 0) : c.q);
+        if (c.flags & Deferred)
+            desired = posture;
+        float alpha = opt.dynamics ? std::min(1.f, .0025f * (1 + .4f * c.e[2]) / p.tau) : 1;
+        for (int i = 0; i < 16; i++)
+            posture[i] = clip(posture[i] + clip((desired[i] - posture[i]) * alpha, -p.speed * .0025f,
+                                                p.speed * .0025f));
+        Shape target = geometry(posture, c.flags, p.tract), intermediate = shape;
+        if (!opt.scattering)
+            filter.configure(posture);
+        if (c.flags & Seal)
+            sealed = (c.flags & Deferred)
+                         ? p.tract.n - 1
+                         : int(roundf(clip((1 + c.q[13]) * .5f * p.tract.n, 1, p.tract.n - 1)));
+        else if (!(c.flags & Release))
+            sealed = 0;
+        int releaseAt = (c.flags & Release) ? position(c.offset) : -1;
+        float location = target.constriction;
+        if (c.flags & Release)
+            location = clip(.5f * (1 + c.q[13]) * p.tract.n, 1, p.tract.n - 1);
+        for (int n = 0; n < valid; n++) {
+            float t = (n + 1.f) / valid;
+            if (n % 4 == 0) {
+                float w = std::min(1.f, (n + 4.f) / valid);
+                for (int j = 0; j < ports; j++)
+                    intermediate.area[j] = std::lerp(shape.area[j], target.area[j], w);
+                guide.configure(intermediate);
+            }
+            if (n == releaseAt) {
+                sealed = 0;
+                float stored = pressure.vent();
+                releases++;
+                burst = opt.primitives && p.bursts[c.place].size ? &p.bursts[c.place] : nullptr;
+                burstIndex = 0;
+                remaining = burst ? burst->size : 480;
+                burstGain = gain * (.06f + .2f * sqrtf(stored / 900));
+                burstNoise = 0;
+            }
+            float amp = std::lerp(amplitude, gain, t);
+            float fundamental = clip(std::lerp(freq, f, t) * (1 + jitter), p.low, p.high);
+            int band = 0;
+            while (band < 8 && harmonics[band] * fundamental > 21600)
+                band++;
+            float glottal = 0, retained = 0;
+            if (voiced) {
+                float analytic = base.sample(phase, band);
+                auto sample = [&](const Pulse *v, Mix m) {
+                    return v ? m.gain * std::lerp(analytic, v->sample(phase, band), m.beta) : analytic;
+                };
+                float fade = cross >= 1 ? 1 : .5f - .5f * cosf(pi * cross);
+                glottal =
+                    amp * (1 + shimmer) * std::lerp(sample(old, before), sample(current, mix), fade);
+                retained = std::lerp(before.asp, mix.asp, fade);
+                cross = std::min(1.f, cross + std::max(fundamental, 50.f) / rate);
+                phase += fundamental / rate;
+                if (phase >= 1) {
+                    phase -= 1;
+                    wrap(c.tag == Irregular);
+                    mix = blend(current, base, f);
+                    before = blend(old, base, f);
+                }
+            }
+            float air = (c.flags & Air) ? (voiced ? .025f : .12f) : voiced ? p.breath * (1 + c.e[4]) : 0;
+            // Before radiation, aspiration is a low-pass volume-flow fluctuation.
+            // White glottal noise would dominate the upper bands of quiet vowels.
+            float white = (!inactive && !sealed) ? rng.noise() : 0;
+            breath1 += .18f * (white - breath1);
+            breath2 += .18f * (breath1 - breath2);
+            if (!inactive && !sealed)
+                glottal += amp * air * (1 - retained) * (voiced ? breath2 : breath1);
+            float loc = (releaseAt >= 0 && n >= releaseAt) ? location
+                                                           : std::lerp(shape.constriction, location, t);
+            float area = sealed ? 0 : intermediate.area[int(loc)];
+            float bypass = intermediate.area[maxOral] + intermediate.area[maxOral + nasal];
+            pressure.update(inactive ? 0 : .00018f * (1 + .45f * c.e[3]), area, bypass);
+            float noise = rng.noise(), jet = 0;
+            if ((c.flags & Fric) && !sealed) {
+                float shaped = (noise - .75f * prevNoise) / 1.25f;
+                jet = std::min(.17f, sqrtf(.18f * pressure.pa * pressure.flow)) * shaped * amp;
+            }
+            prevNoise = noise;
+            float external = 0;
+            if (remaining > 0) {
+                if (burst)
+                    external = burstGain * burst->samples[burstIndex];
+                else {
+                    float v = rng.noise();
+                    jet += burstGain * expf(-burstIndex / 95.f) * (v - .6f * burstNoise) / 1.166f;
+                    burstNoise = v;
+                }
+                burstIndex++;
+                remaining--;
+            }
+            float y = (opt.scattering ? guide.tick(glottal, sealed, jet, opt.distributed ? loc : 1)
+                                      : filter.tick(sealed ? 0 : glottal + jet)) +
+                      external;
+            if (c.flags & Unknown) {
+                unknownSamples = std::min(6 * H, unknownSamples + 1);
+                y *= clip((6 * H - unknownSamples) / (2.f * H), 0, 1);
+            }
+            recover = std::min(1.f, recover + 1.f / (2 * H));
+            out[n] = tanhf(1.6f * y * recover);
+            check(std::isfinite(out[n]), "nonfinite acoustic output");
+        }
+        freq = f;
+        amplitude = gain;
+        shape = target;
+        shape.constriction = location;
+        return out;
+    }
+};
+} // namespace capt

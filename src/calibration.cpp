@@ -1,0 +1,59 @@
+#include "capt/atlas.hpp"
+#include "capt/observe.hpp"
+// Offline ABI for guided annotation and independent measurement. No source decoder.
+using namespace capt;
+extern "C" {
+void capt_anchor(int id, float *q, int *meta) {
+    auto v = anchor(id);
+    std::copy(v.q.begin(), v.q.end(), q);
+    meta[0] = v.place;
+    meta[1] = v.flags;
+}
+void capt_ir(float *q, int flags, float *params, float *y) {
+    Q v;
+    std::copy_n(q, 16, v.begin());
+    Anatomy t{int(params[0]), params[1], params[2], params[3], params[4], params[5]};
+    impulse(y, 1536, v, flags, t);
+}
+void capt_measure(float *pcm, int n, float *results) {
+    Observer o;
+    for (int i = 0; i < n; i += H) {
+        Block x{};
+        int len = std::min(H, n - i);
+        std::copy_n(pcm + i, len, x.begin());
+        auto b = o.push(x, len);
+        float *row = results + (i / H) * 48;
+        row[0] = b.energy;
+        row[1] = b.pitch.f;
+        row[2] = b.pitch.r;
+        row[3] = b.hf;
+        row[4] = b.flux;
+        row[5] = b.zcr;
+        std::copy(b.poles.freq.begin(), b.poles.freq.end(), row + 6);
+        std::copy(b.poles.bw.begin(), b.poles.bw.end(), row + 11);
+        if (i >= 9 * H && i % (2 * H) == H) {
+            auto bands = bank.bands(o.raw.data() + 1200);
+            std::copy(bands.begin(), bands.end(), row + 16);
+        }
+    }
+}
+}
+extern "C" int capt_packet(int *meta, float *values, unsigned char *out) try {
+    Control c;
+    c.flags = meta[0];
+    c.place = meta[1];
+    c.regime = meta[2];
+    c.tag = meta[3];
+    c.counter = meta[4];
+    c.offset = meta[5];
+    c.phrase = meta[6];
+    c.end = meta[7];
+    std::copy_n(values, 16, c.q.begin());
+    std::copy_n(values + 16, 6, c.e.begin());
+    c.pitch = values[22];
+    auto p = encode(c);
+    std::copy_n(p.bytes.begin(), 32, out);
+    return 0;
+} catch (...) {
+    return -1;
+}

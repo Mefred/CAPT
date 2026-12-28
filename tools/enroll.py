@@ -1,0 +1,349 @@
+"""Guided DSP profile compiler. Boundaries and landmarks come from the annotator."""
+
+import argparse
+import itertools
+import json
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+from acoustics import FREQ, FS, W, anchor, audio, impulse, measure, structural
+from scipy import fft, signal
+
+DEFAULT = np.array([24.0, 0, 0, 1, 0.993, -0.83])
+MECHANISMS = 8 | 64 | 128 | 256 | 2 | 4 | 1024 | 512 | 16
+
+
+def segments(manifest):
+    doc = json.loads(manifest.read_text())
+    if doc.get("authorized") is not True:
+        raise ValueError("expected authorized target material")
+    for recording in doc["recordings"]:
+        samples = audio(manifest.parent / recording["file"])
+        last = 0
+        prev = None
+        for row in recording["segments"]:
+            start, end = row["start"], row["end"]
+            if not (last <= start < end <= len(samples)):
+                raise ValueError("overlapping or out-of-bounds annotations")
+            if last != start:
+                prev = None
+            last = end
+            q, place, flags = anchor(row["label"])
+            q = np.array(row.get("q", q), float)
+            if q.shape != (16,) or not np.all(np.abs(q) <= 1):
+                raise ValueError("expected 16 bounded coordinates")
+            mode = row.get("regime", 0 if flags & (2 | 4 | 8 | 16) else 1)
+            effort = float(row.get("effort", 0))
+            if mode not in range(7) or not -1 <= effort <= 1:
+                raise ValueError("invalid regime or effort")
+            if mode in (2, 5):
+                flags |= 16
+            x = samples[start:end]
+            if np.max(np.abs(x)) >= 0.999 or np.std(x) < 1e-5:
+                prev = None
+                continue
+            m = measure(x)
+            valid = m[(m[:, 2] > 0.65) & (m[:, 1] > 0), 1]
+            freq = float(np.median(valid)) if len(valid) and mode not in (0, 5) else 0.0
+            z = m[9::2, 16:]
+            yield {
+                "label": row["label"],
+                "mode": mode,
+                "q": q,
+                "place": place,
+                "flags": flags,
+                "effort": effort,
+                "x": x,
+                "measure": m,
+                "z": z,
+                "f": freq,
+                "prev": prev,
+                "rms": float(np.std(x)),
+                "held": recording.get("split", "train") == "test",
+            }
+            prev = q
+
+
+def model(s, params, q):
+    power = np.abs(fft.rfft(impulse(q, s["flags"], params), 2048)) ** 2
+    if not s["flags"] & (4 | 8):
+        power /= (1 + (FREQ / 180) ** 2) ** 2 * (1 + (FREQ / 400) ** 2)
+    else:
+        pole = 0.75 if s["flags"] & 8 else 0.6
+        power *= 1 - 2 * pole * np.cos(2 * np.pi * FREQ / FS) / (1 + pole**2)
+    b = 10 * np.log10(1e-12 + W @ power)
+    return b - b.mean()
+
+
+def loss(s, params, q):
+    err = np.abs((np.mean(s["z"], 0) - model(s, params, q)) / 9)
+    return np.mean(np.where(err < 2, 0.5 * err**2, 2 * err - 2))
+
+
+def fit_physical(train):
+    # Equal numbers of calibration examples per landmark to bound offline search.
+    seen = defaultdict(int)
+    contexts = []
+    for s in train:
+        if len(s["z"]) and not s["flags"] & 2 and seen[s["label"]] < 6:
+            contexts.append(s)
+            seen[s["label"]] += 1
+    if not contexts:
+        raise ValueError("need at least one clean aligned segment of 25 ms or longer")
+
+    def objective(p):
+        reg = np.mean(((p - DEFAULT) / [5, 0.5, 0.5, 1, 0.008, 0.2]) ** 2)
+        return np.mean([loss(s, p, s["q"]) for s in contexts]) + 0.08 * reg
+
+    p = DEFAULT.copy()
+    for axis, values in enumerate(
+        [
+            range(19, 31),
+            [-0.4, -0.2, 0, 0.2, 0.4],
+            [-0.4, -0.2, 0, 0.2, 0.4],
+            [0.5, 1, 1.5],
+            [0.985, 0.99, 0.993, 0.996, 0.997],
+            [-0.95, -0.83, -0.7, -0.55],
+        ]
+    ):
+        choices = np.tile(p, (len(values), 1))
+        choices[:, axis] = values
+        p = min(choices, key=objective)
+    return p
+
+
+def fit_local(s, p):
+    q = s["q"]
+    support = [0, 1, 5, 6, 7, 10] if s["flags"] & 1024 else [3, 4, 6, 13, 14]
+    if s["flags"] & 64:
+        support.append(8)
+    if s["flags"] & 128:
+        support.append(9)
+    if s["flags"] & 256:
+        support.extend([11, 12])
+    r = q.copy()
+    for j in support:
+        options = []
+        for step in (-0.22, -0.1, 0, 0.1, 0.22):
+            u = r.copy()
+            u[j] = np.clip(q[j] + step, -1, 1)
+            options.append((loss(s, p, u) + 0.12 * np.sum((u - q) ** 2), u))
+        r = min(options, key=lambda pair: pair[0])[1]
+    return r - q
+
+
+def fit_dynamics(train, p, weight):
+    # Fit the renderer's time constant on known transitions with fixed-lag spectral loss.
+    grid = np.array([0.004, 0.008, 0.012, 0.018, 0.026, 0.04])
+    costs = 0.02 * ((grid - 0.012) / 0.02) ** 2
+    pairs = defaultdict(int)
+    for s in train:
+        z = s["z"] / 9
+        for lag in structural(z):
+            pairs[lag] += len(z) - lag
+        if s["prev"] is None or len(z) < 2:
+            continue
+        obs = z[:24]
+        truth = structural(obs)
+        for i, tau in enumerate(grid):
+            q = s["prev"].copy()
+            history = []
+            for k in range(2 * len(obs) + 8):
+                q += np.clip(
+                    (s["q"] + s["residual"] - q) * 0.0025 / tau, -0.2375, 0.2375
+                )
+                history.append(model(s, p, q) / 9)
+            estimate = np.array(
+                [np.mean(history[t - 9 : t + 1], 0) for t in range(9, len(history), 2)]
+            )
+            cov = structural(estimate)
+            costs[i] += np.mean((estimate - obs) ** 2) + weight * sum(
+                np.mean((v - cov[l]) ** 2) for l, v in truth.items()
+            )
+    return grid[costs.argmin()], dict(pairs)
+
+
+def gci(x, period, irregular=False):
+    d = -np.diff(x, prepend=x[0])
+    d /= np.std(d) + 1e-10
+    lo, hi = (0.4, 2.0) if irregular else (0.65, 1.35)
+    cand = signal.find_peaks(d, height=0.65, distance=max(2, int(period * 0.24)))[0]
+    scores = np.zeros(len(cand))
+    back = np.full(len(cand), -1)
+    for j, b in enumerate(cand):
+        for i in range(j - 1, max(-1, j - 13), -1):
+            r = (b - cand[i]) / period
+            if r > hi:
+                break
+            val = scores[i] - (1 if irregular else 8) * (1 - r) ** 2
+            if r >= lo and val > scores[j]:
+                scores[j], back[j] = val, i
+        scores[j] += min(d[b], 5)
+    if not len(scores):
+        return []
+    i = scores.argmax()
+    path = []
+    while i >= 0:
+        path.append(cand[i])
+        i = back[i]
+    return path[::-1]
+
+
+def primitives(s, p):
+    if s["mode"] in (0, 5) or not s["f"] or len(s["x"]) < 2400:
+        return []
+    x = s["x"].astype(float) * signal.windows.tukey(len(s["x"]), 0.12)
+    n = fft.next_fast_len(len(x) + 1536)
+    h = fft.rfft(impulse(s["q"] + s["residual"], s["flags"], p), n)
+    power = np.abs(h) ** 2
+    y = fft.irfft(
+        fft.rfft(x, n) * h.conj() / (power + 0.0005 * power.max() + 1e-10), n
+    )[: len(x)]
+    period = FS / s["f"]
+    # Limit derivative evidence to the reliable low harmonics before finding closures.
+    y = signal.sosfiltfilt(
+        signal.butter(4, min(4500, 10 * s["f"]), fs=FS, output="sos"), y
+    )
+    marks = gci(y, period, s["mode"] == 4)
+    cycles = []
+    for a, b in itertools.pairwise(marks):
+        if a < 0.07 * len(x) or b > 0.93 * len(x) or not 32 <= b - a <= 960:
+            continue
+        v = signal.resample(y[a:b], 256)
+        v -= v.mean()
+        rms = np.std(v)
+        if rms < 1e-6:
+            continue
+        v /= rms
+        if v[0] > v[-1]:
+            v = -v
+        cycles.append((v, FS / (b - a), rms))
+    if len(cycles) < 3:
+        return []
+    center = np.mean([c[0] for c in cycles], 0)
+    center /= np.std(center) + 1e-9
+    result = []
+    for v, f, rms in cycles:
+        quality = float(np.clip(np.mean(v * center), 0, 1))
+        if quality > 0.55:
+            result.append((quality, f, s["effort"], float(s["mode"] == 2), v, rms))
+    return result
+
+
+def compile_profile(manifest, out, weight):
+    data = list(segments(manifest))
+    train = [s for s in data if not s["held"]]
+    p = fit_physical(train)
+    groups = defaultdict(list)
+    pulses = defaultdict(list)
+    bursts = {}
+    jitter = []
+    shimmer = []
+    openings = []
+    for s in train:
+        s["residual"] = np.zeros(16)
+        if s["flags"] & 4:
+            v = s["x"][:1920].copy()
+            v *= signal.windows.tukey(len(v), 0.1)
+            bursts.setdefault(s["place"], v)
+        elif len(s["z"]) and not s["flags"] & 2:
+            s["residual"] = fit_local(s, p)
+            groups[s["place"], s["mode"], s["flags"] & MECHANISMS].append(s)
+            bank = primitives(s, p)
+            if bank:
+                pulses[s["mode"]].extend(sorted(bank, key=lambda v: -v[0])[:4])
+                for arr, store in (
+                    ([v[1] for v in bank], jitter),
+                    ([v[5] for v in bank], shimmer),
+                ):
+                    if len(arr) > 1:
+                        store.append(np.median(np.abs(np.diff(arr))) / np.mean(arr))
+                openings.extend(np.mean(v[4] > -0.4) for v in bank)
+    tau, pairs = fit_dynamics(train, p, weight)
+    semis = np.array([12 * np.log2(s["f"] / 100) for s in train if s["f"]])
+    ref = float(np.median(semis)) if len(semis) else 6.0
+    spread = np.clip(np.std(semis), 1, 12) if len(semis) > 1 else 3.0
+    gain = np.clip(4 * np.median([s["rms"] for s in train]), 0.12, 0.65)
+
+    def median(values, default, a, b):
+        return np.clip(np.median(values), a, b) if len(values) else default
+
+    effort = np.array([s["effort"] for s in train])
+    slope = (
+        np.polyfit(effort, np.log([s["rms"] for s in train]), 1)[0]
+        if np.ptp(effort) > 0.2
+        else 0.7
+    )
+    air = [1 - np.mean(s["measure"][:, 2]) for s in train if s["f"]]
+    settings = [
+        ref,
+        spread,
+        50,
+        1500,
+        gain,
+        median(openings, 0.62, 0.42, 0.8),
+        median(jitter, 0.002, 0, 0.018),
+        median(shimmer, 0.012, 0, 0.08),
+        tau,
+        95,
+        np.clip(slope, 0.1, 1.5),
+        median(air, 0.05, 0.01, 0.25) * 0.2,
+    ]
+    selected = []
+    for mode, bank in pulses.items():
+        bank.sort(key=lambda v: v[1])
+        selected.extend(
+            (mode, bank[k])
+            for k in np.linspace(0, len(bank) - 1, min(len(bank), 8), dtype=int)
+        )
+    if len(groups) > 256:
+        raise ValueError("too many target buckets")
+    with out.open("w") as file:
+
+        def line(*args):
+            print(*(format(float(x), ".9g") for x in args), file=file)
+
+        print("CAPTVOICE3", file=file)
+        line(*p, *settings)
+        line(len(groups), len(selected), len(bursts))
+        for key, rows in groups.items():
+            rows.sort(key=lambda s: (s["q"][0], s["effort"], s["f"]))
+            idx = np.linspace(0, len(rows) - 1, min(len(rows), 16), dtype=int)
+            line(*key, len(idx))
+            for j in idx:
+                s = rows[j]
+                line(s["f"], s["effort"], *s["q"], *s["residual"])
+        for m, (quality, f, e, air, v, _) in selected:
+            line(m, f, e, quality, air, *v)
+        for place, v in bursts.items():
+            line(place, len(v), *v)
+    test = [loss(s, p, s["q"]) for s in data if s["held"] and len(s["z"])]
+    return {
+        "train_segments": len(train),
+        "skipped_or_test": len(data) - len(train),
+        "physical": p.tolist(),
+        "pulses": len(selected),
+        "bursts": len(bursts),
+        "buckets": len(groups),
+        "lag_pairs": pairs,
+        "tau_seconds": tau,
+        "held_out_base_loss": float(np.mean(test)) if test else None,
+        "bytes": out.stat().st_size,
+    }
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("manifest", type=Path)
+    ap.add_argument("profile", type=Path)
+    ap.add_argument("--structural-weight", type=float, default=1.0)
+    args = ap.parse_args()
+    if not np.isfinite(args.structural_weight) or args.structural_weight < 0:
+        ap.error("invalid weight")
+    print(
+        json.dumps(
+            compile_profile(args.manifest, args.profile, args.structural_weight),
+            indent=2,
+        )
+    )

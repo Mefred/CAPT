@@ -1,0 +1,77 @@
+# Calibration and experiments
+
+## Reproducible synthetic material
+
+`make demo` builds a 364-hop gesture script, renders it, compiles a guided target, generates four comparison signals, converts the original waveform through packets and scores the result. No corpus, external music or microphone input is needed. Use a different directory for personal recordings. Keep the `build/` directory disposable.
+
+## Target manifest
+
+Use the JSON structure in [examples/enrollment.json](../examples/enrollment.json). Each recording path is relative to the manifest. Use 48 kHz mono audio. Segments must be in increasing order, with integer inclusive start and exclusive end in samples. Gaps break coarticulation history. Only `split: test` is held out. Use separate, independently recorded utterances. Each recording should belong to exactly one split. Hold out speakers, prompts and sessions separately when testing generalization.
+
+Each segment has a landmark label. It can also have `q` with exactly 16 coordinates in [−1,1], a numeric `regime` from 0 through 6, and a normalized `effort` annotation in [−1,1]. For whispers specify regime 5. Regime 4 widens admissible GCI intervals. Labels provide the same initial conditions for enrollment and independent control. The table in `anchor()` is the frozen mapping. These names denote approximations to gestures, with no claim of language-independent phoneme equivalence.
+
+| Region | Labels |
+| --- | --- |
+| Reference and vowels | neutral, a, mid, i, u, e, o, open, schwa |
+| Frication | f, th, s, sh, palatal, x, uvular, pharyngeal, h |
+| Oral seals | close_p, close_t, close_k |
+| Complete radiated releases | p, t, k |
+| Other gestures | m, n, ng, l, r, double, aspirate, tap |
+
+The compiler skips saturated and near-constant annotations. It requires clean material of at least 25 ms for the global fit. In practice provide multiple periods and several longer contexts. Mark only the isolated release as a burst, excluding any following vowel. The stored radiated snippet is tapered and limited to 40 ms. Pulses need at least 50 ms of input with periodic evidence, three interior cycles and acceptable cycle consistency. Inspect the accepted counts.
+
+### What is fitted
+
+The profile is plain text beginning with `CAPTVOICE3`. The six tract values are section count, back and front log-area offsets, nasal scale, damping and terminal reflection. A bounded coordinate search minimizes a Huber spectral loss plus a physical prior, using up to six contexts per label. Twelve further global values describe pitch reference and spread, lower and upper range, gain, open fraction, jitter, shimmer, time constant, speed, effort slope and residual breath. Range and speed use fixed defaults. The generic target uses fixed defaults throughout.
+
+Local coordinate descent fits only mechanism-specific residuals with shrinkage. The compiler fits the time constant on successive gestures using within-segment log-band covariance at 0, 1, 2, 4 and 8 updates of 5 ms. The predicted trajectory uses the calibrated tract and a ten-hop moving average over up to 24 observations. Lags without pairs are omitted. The report counts all available within-segment pairs. Set `--structural-weight 0` for the ablation. The objective uses a staged approximate fit. No cross-recording pairs or test examples participate. The held-out loss is a base-tract spectral diagnostic.
+
+The excitation estimate uses regularized inversion of the calibrated, radiated impulse response with a flat microphone assumption. Supply recordings corrected for known microphone coloration. A low-pass filter stabilizes negative derivative peak extraction. A bounded dynamic program searches up to 12 predecessor peaks, with modal intervals 0.65–1.35 periods and irregular intervals 0.4–2.0. Accepted cycles are aligned, resampled by Fourier interpolation to 256 values, normalized and quality-ranked by similarity to their segment mean. The profile stores up to eight per regime, each with four scalars and its phase table. The loader precomputes nine bandwidth variants. One pulse occupies 9,232 bytes of table and metadata in memory. There are at most 256 mechanism buckets of 16 entries. Each entry contains 34 scalars. The loader bounds all quantities. File size and accepted counts are printed by the compiler.
+
+## Independent analyzer checks
+
+```sh
+build/capt analyze source.wav test.capt --atlas build/full.atlas --trace test.private.csv
+python3 tools/evaluate.py events test.capt test.private.csv labels.json
+python3 tools/pitch_probe.py
+```
+
+Use a single recording object containing a `segments` array for labels. Optional integer `flags` overrides the landmark's expected bits, for example 32 to isolate voicing. The analyzer compares the represented hop start against each interval. Proposal, screen and beam columns report place and event unions separately. They cannot establish that a single candidate carried every bit simultaneously. Committed results include per-place confusion, deferral fraction and nearest event timing. Test labial, alveolar and velar releases separately from the deferred interval. Independently verify boundaries for contrasts such as sip/ship, pat/bat, cap/cat, bit/beat and light/right.
+
+Trace state codes in order from 0 are warmup, active, uncertain, unknown, silence, clipped, degraded, discontinuity, recovery and flush. Clipping and CPU flags are separate. A partial file ends on the last real sample. These traces contain private diagnostic data and are never needed by the renderer.
+
+## Independent renderer checks
+
+```sh
+python3 tools/drive.py examples/trajectory.json build/controls.capt --factorial build/demo.voice
+```
+
+Each event specifies hops, label and optional flags, class-derived coordinates `q`, six expression values `e`, regime, pitch, pitch tag, phrase start, deferred place and release offset code. `silence` is an additional script label. Use exactly one hop for each release. Files A/B use analytical excitation and C/D permit enrolled pulses and bursts. A/C use parallel resonators, B/D use scattering. Verify that the selected profile actually has compatible primitives. Compare loudness-matched copies under randomized blind labels alongside a real target reference and an unrelated speaker. Keep the original files for acoustic measurements.
+
+## Sweeps and metrics
+
+```sh
+python3 tools/sweep.py source.wav build/full.atlas build/trial --profile target.voice --annotations labels.json
+python3 tools/evaluate.py compare source.wav converted.wav
+python3 tools/evaluate.py leakage enrollment.wav converted.wav
+python3 tools/evaluate.py ratings panel.csv
+python3 tools/evaluate.py privacy cohort.csv
+```
+
+Use a fresh destination directory, since matching filenames are overwritten. The sweep exports `comparison.json`, WAVs, packets and private diagnostics. It holds the seed and lag constant. Greedy retains one path, fixed retains 16 without partial commitment, partial defers without quotas and diverse adds quotas. The screen-only run disables refinement. Dense rescoring evaluates every distinct proposed shape before pruning and can exceed live limits. Renderer switches isolate primitives, posture smoothing, microstructure, residuals, turbulence ports and filters. Pure primitive mode still falls back to the analytical base if the bank is empty or incompatible. For physical-only tests omit the profile or use a global-only calibrated profile. Compare separate atlas builds with and without `--geometry-only`.
+
+The paired comparison analyzes equal-length prefixes. It reports relative pitch after removing median transposition, interval errors on adjacent voiced pairs, voicing agreement, nearest run boundaries, energy and high-band correlations, structural distances and available LPC formants. These are engineering diagnostics. For independent assessments use manually aligned notes, transcripts and listener judgments. A leakage scan tests up to 64 normalized 50 ms fragments for exact or near-exact reuse. It cannot rule out reconstruction attacks.
+
+Use a ratings CSV with columns `listener,speaker,utterance,naturalness,similarity,abx`. The first two ratings are 1–5 and ABX is 0 or 1. Optional `words,words_hyp,phones,phones_hyp` contain whitespace-separated references and hypotheses. Results include separate cluster bootstrap intervals over listeners, speakers and utterances and mean per-utterance edit rates. Analyze one condition at a time.
+
+For closed-set identification use `speaker,session,split,wav,packets` with paths relative to the CSV and splits train/test. The same speakers must occur on both sides with disjoint recording sessions. Supply balanced trials. The ridge classifiers fit only on training examples. They examine converted acoustic summaries, prosody, timing, place frequencies, packet summaries and the joint representation. The output includes identification, pooled multi-utterance accuracy, sampled ROC and approximate equal-error rate. Run content-matched and unrestricted material separately, once per privacy mode and target. Stronger adaptive attacks, listening tests and external comparison systems require independent study.
+
+## Runtime
+
+```sh
+make build/stress
+build/stress build/full.atlas build/trajectory.wav 1800 build/demo.voice
+SDL_AUDIODRIVER=dummy build/capt live 3 --atlas build/full.atlas
+```
+
+The first command after compilation processes 720,000 hops as fast as possible through a logical capture and playback clock with varying callback partitions. Timings include the queue adapter, analyzer, projection and renderer. The final flush is outside hop timings. Simulated callback progress cannot reveal hardware underflow. The second command uses asynchronous dummy devices and no microphone. To assess real devices, use headphones, run `live 1800` on an idle system and under contention, log the reported losses and independently measure physical delay with loopback. A hop longer than 2.5 ms can consume reserve without necessarily missing its playback deadline.

@@ -1,0 +1,14 @@
+{
+  "authorized": true,
+  "recordings": [{
+    "file": "trajectory.wav",
+    "split": "train",
+    "segments": [
+      {"start": 1440, "end": 5760, "label": "s"},
+      {"start": 5760, "end": 17280, "label": "i", "effort": 0.25},
+      {"start": 21120, "end": 21960, "label": "t"},
+      {"start": 22320, "end": 36120, "label": "a", "effort": -0.15},
+      {"start": 36120, "end": 39480, "label": "n"}
+    ]
+  }]
+}

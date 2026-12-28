@@ -1,0 +1,72 @@
+# CAPT DSP 2.1
+
+CAPT converts mono speech into a timed stream of articulatory gestures, pitch and expression. A separate synthesizer performs those gestures with either a generic tract or a calibrated target voice. The streaming path is C++20. Offline enrollment and evaluation use Python, NumPy and SciPy. There are no neural networks or downloaded voice models.
+
+**Research software.** Expect synthetic speech and missed or misclassified sounds. The design is experimental. Intelligibility, naturalness, speaker similarity, anonymity and deadline reliability on real devices remain open questions. The example target is synthetic. Only enroll people whose recordings you have permission to use for this purpose.
+
+## First run
+
+On 64-bit Linux with GCC 12+, GNU Make and Python 3.10+:
+
+```sh
+make -j2
+python3 -m pip install -r requirements.txt
+make test
+make demo
+```
+
+Listen to `build/trajectory.wav` for the hand-authored gestures and `build/demo.wav` for the analyzed and resynthesized version. The demo also produces four renderer comparisons and a synthetic target profile. It uses the same synthetic material for calibration and demonstration, so its scores cannot establish generalization.
+
+## Convert a recording
+
+Only the C++ executable is needed for conversion. Input must be a nonempty 48 kHz mono RIFF WAV, PCM16/24/32 or float32. Output is PCM16. For other formats, first use `ffmpeg -i input.flac -ac 1 -ar 48000 speech.wav`.
+
+```sh
+make atlas
+build/capt convert speech.wav converted.wav --atlas build/full.atlas --mode balanced
+```
+
+The full atlas contains 32,768 nodes. Omitting `--atlas` builds a 512-node starter atlas in memory. The generic voice needs no enrollment. Add `--profile target.voice` to select a target. Add `--sing` to transport relative intervals anchored at the first voiced note of a phrase. Output has the original sample count unless you request decay with `--tail-ms 40`. The file timeline excludes live buffering.
+
+### Save, project and replay
+
+```sh
+build/capt analyze speech.wav performance.capt --atlas build/full.atlas --mode fidelity --seed 73
+build/capt project performance.capt balanced.capt --mode balanced
+build/capt project balanced.capt strong.capt --mode strong
+build/capt render strong.capt result.wav --profile target.voice
+build/capt inspect strong.capt > controls.csv
+```
+
+Replay only needs the packet file, the same target and renderer settings. The stream header fixes the seed and mode. With the same build, hardware and floating-point environment, `convert` and separate `analyze` plus `render` produce byte-identical WAVs. The renderer has no input for source audio, source anatomy, residuals or source phase. File transport is ordered. Corrupt framing, gaps, extra packets and inconsistent releases are rejected. This is a versioned experimental format. See [the wire contract](docs/format.md).
+
+**Privacy** — The three modes reduce control precision. Even Strong preserves timing, event classes and linguistic content. Neither packet projection nor replay proves that a person cannot be identified. Keep recordings, profiles, packets, control CSVs and private traces access-controlled. The target profile may contain identifiable fragments. The application performs no network operations.
+
+### Guided enrollment
+
+1. Record clean, unclipped, authorized 48 kHz mono material across sessions. Include sustained vowels, stops, fricatives, nasal and lateral sounds, transitions, continuous phrases, effort levels and registers you expect to use.
+2. Use [the sample manifest](examples/enrollment.json) as a schema. Supply independent, manually checked sample boundaries and landmarks. Mark held-out recordings with `"split": "test"`. Set `authorized` to true only for material you are authorized to use.
+3. Run `OPENBLAS_NUM_THREADS=1 python3 tools/enroll.py manifest.json target.voice`. Review the reported counts. Zero accepted pulses means the analytical oscillator will supply voicing. See [calibration and experiments](docs/experiments.md) for the landmark inventory and fit.
+
+### Live audio
+
+Use headphones to prevent feedback. With the SDL2 runtime installed and the default capture and playback devices supporting 48 kHz mono float audio, run:
+
+```sh
+build/capt live 30 --atlas build/full.atlas --profile target.voice
+```
+
+This opens the devices for 30 seconds. It prints callback losses, maximum queue age and fallback counts. The default timeline assigns 15 ms from the first represented sample, including one capture hop, three lookahead hops and two reserve hops. Device startup, driver buffers, pitch settling, computation and physical propagation can add delay. There is no hard scheduling guarantee. If refinement is too expensive, measure `--no-refine` on the same material. No fallback passes source audio through.
+
+## Project guide
+
+| Component | Location |
+| --- | --- |
+| Filterbank, pitch, LPC and event measurements | `include/capt/observe.hpp`, `spectrum.hpp` |
+| Tract, atlas construction and bounded decoder | `tract.hpp`, `atlas.hpp`, `analyzer.hpp` in the same directory |
+| Projection, validation and replay | `packet.hpp`, `profile.hpp`, `render.hpp` |
+| Callback adapters and CLI | `include/capt/live.hpp`, `src/device.hpp`, `src/main.cpp` |
+| Guided enrollment and independent control | `tools/enroll.py`, `tools/drive.py`, `src/calibration.cpp` |
+| Metrics, stress and tests | `tools/evaluate.py`, `tools/pitch_probe.py`, `tools/stress.cpp`, `tests/` |
+
+Read [implementation decisions](docs/design.md), [experiments](docs/experiments.md) and [test results](docs/results.md). Run `build/capt --help` for options. Build output, target profiles and recordings are excluded from Git.

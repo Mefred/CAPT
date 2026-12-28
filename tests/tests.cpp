@@ -1,0 +1,333 @@
+#include "capt/live.hpp"
+#include <iostream>
+#include <sstream>
+using namespace capt;
+#define REQUIRE(x) check(bool(x), #x)
+template <class F> void rejects(F fn) {
+    bool threw = false;
+    try {
+        fn();
+    } catch (const std::exception &) {
+        threw = true;
+    }
+    REQUIRE(threw);
+}
+void wire() {
+    for (int i = 0; i < 256; i++) {
+        Packet p;
+        p.put(i, 1, 1);
+        for (int j = 0; j < 256; j++)
+            REQUIRE(p.get(j, 1) == unsigned(i == j));
+    }
+    for (auto [b, step] : {std::pair(16, 4), {8, 2}, {6, 2}}) {
+        int end = maximum(b), prev = -end, levels = 0;
+        for (int v = -end; v <= end; v++) {
+            auto reduce = [&](int x) { return shrink(shrink(x, b, b - step), b - step, b - 2 * step); };
+            int k = reduce(v);
+            REQUIRE(k >= prev && k == -reduce(-v));
+            if (k != prev)
+                levels++;
+            prev = k;
+        }
+        REQUIRE(levels == 2 * maximum(b - 2 * step) + 1);
+    }
+    for (int i = 0; i < 120; i++)
+        REQUIRE(abs(position(timing(i)) - i) <= 6);
+    Control a;
+    a.flags = Seal | Deferred;
+    a.place = 4;
+    a.q[6] = -.8f;
+    a.e[2] = .9f;
+    a.u = .5f;
+    auto b = a;
+    b.place = 9;
+    b.q[6] = .85f;
+    b.e[2] = 0;
+    b.u = 0;
+    REQUIRE(encode(a) == encode(b));
+    auto p = encode(a);
+    p.put(24, 8, 128);
+    rejects([&] { decode(p, Fidelity); });
+    p = encode({});
+    p.put(226, 1, 1);
+    rejects([&] { decode(p, Fidelity); });
+    a.q[2] = NAN;
+    rejects([&] { encode(a); });
+    a = {};
+    a.flags = Release | Voice;
+    a.counter = 255;
+    a.offset = 15;
+    a.tag = Speech;
+    a.regime = 1;
+    a.e[5] = 1;
+    a.pitch = -.001f;
+    for (auto m : {Fidelity, Balanced, Strong}) {
+        auto d = decode(project(encode(a), Fidelity, m), m);
+        REQUIRE(d.e[5] == 1 && d.counter == 255 && d.offset == 15 && d.q == Q{});
+        REQUIRE((d.u < 0) == (m == Strong));
+    }
+    auto full = encode(a);
+    REQUIRE(project(full, Fidelity, Strong) ==
+            project(project(full, Fidelity, Balanced), Balanced, Strong));
+    rejects([&] { project(full, Strong, Fidelity); });
+    Profile v;
+    Renderer r(v);
+    r.render(full, Fidelity);
+    rejects([&] { r.render(full, Fidelity); });
+    a.counter = 0;
+    r.render(encode(a), Fidelity);
+    REQUIRE(r.releases == 2);
+    a.counter = 2;
+    rejects([&] { r.render(encode(a), Fidelity); });
+    Control reset;
+    reset.flags = Unknown;
+    reset.gap = true;
+    r.render(encode(reset), Fidelity);
+    r.render(encode(a), Fidelity);
+}
+void replay_properties() {
+    Profile p;
+    Renderer r1(p, 42), r2(p, 42);
+    Random rng{732};
+    for (int j = 0; j < 800; j++) {
+        Control c;
+        c.flags = Vowel | Voice;
+        c.place = 2;
+        c.regime = 1;
+        c.tag = Melody;
+        c.pitch = rng.noise() * 48;
+        c.u = std::abs(rng.noise());
+        for (float &v : c.q)
+            v = rng.noise();
+        for (float &v : c.e)
+            v = rng.noise();
+        if (j % 7 == 0) {
+            c.flags = Deferred | Seal;
+            c.place = 4;
+            c.regime = 0;
+            c.tag = 0;
+        }
+        auto fine = encode(c);
+        auto intermediate = project(fine, Fidelity, Balanced);
+        auto strong = project(fine, Fidelity, Strong);
+        REQUIRE(strong == project(intermediate, Balanced, Strong));
+        auto mode = Mode(j % 3);
+        auto packet = project(fine, Fidelity, mode);
+        if (c.flags & Deferred) {
+            c.q = {};
+            c.e = {};
+            c.place = 9;
+            c.u = 0;
+        }
+        auto out = r1.render(packet, mode);
+        REQUIRE(out == r2.render(project(encode(c), Fidelity, mode), mode));
+        for (float v : out)
+            REQUIRE(std::isfinite(v) && std::abs(v) <= 1);
+    }
+    REQUIRE(r1.rangeClamps > 0);
+    auto cycle = analytical(.64f);
+    for (int band = 0; band < 9; band++) {
+        auto spec = fastFFT.power(cycle.table[band].data(), 256);
+        for (int k = harmonics[band] + 1; k <= 128; k++)
+            REQUIRE(spec[k] < 1e-5f);
+    }
+}
+void search() {
+    std::array<Path, 17> pool{};
+    for (int i = 0; i <= 16; i++) {
+        pool[i].total = .001f * i;
+        auto &s = pool[i].trace[0];
+        s.flags = Seal;
+        s.place = i == 16 ? 9 : 4;
+    }
+    Counters stats;
+    select(pool.data(), 17, 16, true, stats);
+    for (int i = 0; i < 16; i++)
+        if (pool[i].trace[0].place == 4)
+            pool[i].total++;
+    select(pool.data(), 16, 16, true, stats);
+    REQUIRE(pool[0].trace[0].place == 9);
+    std::array<unsigned char, 11> age{};
+    float d = 0;
+    for (int i = 0; i < 10000; i++)
+        d += duration(age, Fric);
+    REQUIRE(d <= .101f && age[3] == 255);
+    Atlas a;
+    a.build(128);
+    Config cfg;
+    cfg.refine = false;
+    Analyzer analyzer(a, cfg);
+    Emission e;
+    Block x{};
+    x.fill(.3f);
+    for (int j = 0; j < 4; j++)
+        REQUIRE(analyzer.push(x, e) == (j == 3));
+    REQUIRE(e.represented == 0 && e.required == 479 && e.output == 720);
+    for (int i = 0; i < 99; i++) {
+        REQUIRE(analyzer.push({}, e));
+        REQUIRE(analyzer.stats.tried <= 192);
+        if (i >= 3)
+            REQUIRE(decode(e.packet, cfg.mode).flags & Deferred);
+    }
+    for (int i = 0; i < 120; i++)
+        x[i] = (i & 1) ? .2f : -.2f;
+    for (int i = 0; i < 4; i++)
+        analyzer.push(x, e);
+    auto c = decode(e.packet, cfg.mode);
+    REQUIRE((c.flags & Release) && c.place == 6);
+    auto gap = analyzer.discontinuity(16000);
+    REQUIRE(decode(gap.packet, cfg.mode).gap && !analyzer.depth());
+    x.fill(NAN);
+    analyzer.push(x, e, H, true);
+    REQUIRE(analyzer.flush(e));
+    REQUIRE(decode(e.packet, cfg.mode).flags == Unknown);
+    REQUIRE(!analyzer.flush(e));
+    Profile p;
+    Live live(a, p, cfg, 1);
+    REQUIRE(!live.work() && !live.done());
+    float data[720]{};
+    live.capture(data, 39);
+    REQUIRE(!live.work());
+    live.capture(data, 441);
+    while (live.work()) {
+    }
+    REQUIRE(!live.done());
+    live.playback(data, 97);
+    live.playback(data, 623);
+    live.capture(data, 19);
+    live.finish();
+    while (!live.done())
+        live.work();
+    REQUIRE(live.processed == 5);
+    Live overloaded(a, p, cfg, 1);
+    for (int i = 0; i < 8; i++)
+        overloaded.capture(data, 720);
+    overloaded.finish();
+    while (!overloaded.done())
+        overloaded.work();
+    REQUIRE(overloaded.overruns && overloaded.drops);
+}
+void physical() {
+    Junction j;
+    j.set(1, 3);
+    REQUIRE(std::abs(j.r + .5f) < 1e-6f && std::abs(j.r * j.r + j.t * j.t - 1) < 1e-6);
+    Guide w;
+    w.configure(geometry({}, 0, {}));
+    w.right[9] = .4f;
+    w.left[10] = .5f;
+    w.tick(0, 10);
+    REQUIRE(w.right[10] == .5f * w.tract.damping && w.left[9] == .4f * w.tract.damping);
+    Random rnd{1};
+    for (int i = 0; i < 10000; i++) {
+        Q q;
+        for (float &v : q)
+            v = clip(rnd.noise());
+        w.configure(geometry(q, (i % 4) * Nose, {}));
+        w.right[i % 24] += .1f;
+        float prev = w.energy();
+        w.tick(0, i % 24);
+        REQUIRE(w.energy() < prev * .987f);
+    }
+    Pressure p;
+    float prev = 0;
+    for (int i = 0; i < 6000; i++) {
+        p.update(.00018f, 0, 0);
+        REQUIRE(p.flow == 0 && p.pa >= prev);
+        prev = p.pa;
+    }
+    REQUIRE(p.pa == 900);
+    p.update(0, 0, 1);
+    REQUIRE(p.pa < 900 && p.pa > 0);
+    REQUIRE(p.vent() > 0 && p.vent() == 0);
+    Vec<1024> ir;
+    impulse(ir.data(), 1024, anchor(17).q, Seal, {});
+    REQUIRE(ir == Vec<1024>{});
+    auto q = anchor(17).q;
+    q[8] = 1;
+    impulse(ir.data(), 1024, q, Seal | Nose, {});
+    REQUIRE(ir != Vec<1024>{});
+    // Independent complex transmission-line recursion including both branch outlets.
+    for (unsigned flags : {0u, unsigned(Nose), unsigned(Side), unsigned(Nose | Side)}) {
+        q[9] = .62f;
+        q[13] = 0;
+        auto shape = geometry(q, flags, {});
+        impulse(ir.data(), 1024, q, flags, {});
+        using C = std::complex<double>;
+        for (double freq : {120., 500., 1300., 2200., 4700.}) {
+            C z = std::polar(1., -2 * std::numbers::pi * freq / rate), delay = .993 * z;
+            C actual = 0;
+            for (int i = 1023; i >= 0; i--)
+                actual = actual * z + double(ir[i]);
+            // Admittance/pressure and radiated transmission at the input of a section.
+            auto line = [&](auto &&self, int start, int end, double weight) -> std::pair<C, C> {
+                C y = 0, t = 0;
+                for (int i = end - 1; i >= start; i--) {
+                    double area = shape.area[i];
+                    C refl;
+                    if (i == end - 1) {
+                        refl = -.83;
+                        t = weight * sqrt(area) / delay;
+                    } else {
+                        if (i == 11 && (flags & Nose)) {
+                            auto b = self(self, 32, 48, .63);
+                            y += b.first;
+                            t += b.second;
+                        }
+                        if (i == 15 && (flags & Side)) {
+                            auto b = self(self, 48, 55, .5);
+                            y += b.first;
+                            t += b.second;
+                        }
+                        refl = (area - y) / (area + y);
+                        t *= 1. + refl;
+                    }
+                    refl *= delay * delay;
+                    y = area * (1. - refl) / (1. + refl);
+                    t *= delay / (1. + refl);
+                }
+                return {y, t};
+            };
+            auto [y, t] = line(line, 0, 24, 1.);
+            double area = shape.area[0];
+            C r = (area - y) / (area + y);
+            C prediction = z * t * (1. + r) / (sqrt(area) * (1. - .96 * r)) * (1. - z);
+            if (abs(actual - prediction) > .003)
+                std::cerr << flags << " " << freq << " " << actual << " " << prediction << "\n";
+            REQUIRE(abs(actual - prediction) < .003);
+        }
+    }
+}
+void observations() {
+    for (float f : {90, 120, 175, 250, 600, 1500}) {
+        Observer o;
+        Observation v;
+        for (int i = 0; i < 30; i++) {
+            Block x;
+            for (int j = 0; j < H; j++)
+                x[j] = .2f * sinf(2 * pi * f * (i * H + j) / rate);
+            v = o.push(x);
+        }
+        REQUIRE(std::abs(v.pitch.f / f - 1) < .025f && v.pitch.r > .9f);
+        REQUIRE(v.spectral.fresh && v.spectral.required == 3599 && v.spectral.begin == 2400);
+        v = o.push({});
+        REQUIRE(!v.pitch.f && !v.active);
+    }
+    Observer o;
+    Block x;
+    x.fill(1);
+    REQUIRE(o.push(x).clipped);
+    for (int i = 0; i < 3; i++)
+        REQUIRE(o.push({}).clipped);
+    REQUIRE(!o.push({}).clipped);
+}
+int main() try {
+    wire();
+    replay_properties();
+    search();
+    physical();
+    observations();
+    std::cout << "CAPT core tests passed\n";
+} catch (std::exception &e) {
+    std::cerr << e.what() << "\n";
+    return 1;
+}
