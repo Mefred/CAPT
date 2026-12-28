@@ -32,7 +32,9 @@ inline Peaks correlation(const float *x, int n) {
     for (int i = 0; i < n; i++)
         z[i] = x[i] - mu;
     Vec<242> r{};
-    int limit = std::min(240, n / 2);
+    // Permit 1.5 periods on onset, with at least 40 overlapping
+    // samples. Longer lags below ~67 Hz still need two periods.
+    int limit = std::min(240, std::max(n / 2, std::min({180, 2 * n / 3, n - 40})));
     for (int d = 7; d <= limit + 1; d++) {
         float a = 0, b = 0, c = 0;
         for (int j = d; j < n; j++) {
@@ -311,8 +313,10 @@ struct Observer {
                 o.change = true;
         }
         if (o.change) {
+            // Two mismatched hops confirm a period change. Keep both
+            // observations, excluding samples before the first mismatch.
+            stable = disagreement >= 2 && o.active && wasActive ? 1 : 0;
             disagreement = 0;
-            stable = 0;
             prior = {};
             harm = 0;
         }

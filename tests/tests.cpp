@@ -407,6 +407,24 @@ void observations() {
             }
         }
     }
+    // Low and high transitions outside the single-tone model. The
+    // estimator must settle from causal data at several starting phases.
+    for (auto [a, b] : {std::pair(120, 200), {160, 250}, {180, 90}, {100, 175}}) {
+        for (int k = 0; k < 16; k++) {
+            Observer obs;
+            Observation v;
+            for (int h = -24; h < (b < 100 ? 10 : 6); h++) {
+                Block x;
+                for (int j = 0; j < H; j++) {
+                    float phase = 2 * pi * ((h * H + j) * (h < 0 ? a : b) / float(rate) + k / 16.f);
+                    x[j] =
+                        .2f * sinf(phase) + .11f * sinf(2 * phase + .7f) + .065f * sinf(3 * phase - .4f);
+                }
+                v = obs.push(x);
+            }
+            REQUIRE(!v.tonal && std::abs(v.pitch.f / b - 1) < .03f);
+        }
+    }
     Vec<240> signal{};
     signal.fill(.2f);
     REQUIRE(!pureTone(signal.data()).f);
