@@ -1,0 +1,192 @@
+"""Compare speech envelopes using the licensed examples and optional local BDL data."""
+
+import argparse
+import io
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from acoustics import FS, ROOT
+from enroll import compile_profile
+from listening import CASES, MODES, SAMPLES, pcm
+from pystoi import stoi
+from scipy.io import wavfile
+from scipy.signal import resample_poly
+
+
+def score(source, result):
+    if len(source) != len(result):
+        raise ValueError("changed sample count")
+    x, y = (v.astype(float) / 32768 for v in (source, result))
+    return float(stoi(x, y, FS, extended=False))
+
+
+def sentences(archive):
+    # Optional external check. The target is fitted from the same four
+    # recordings as in listening.py. No reference performance is provided.
+    import pyarrow.parquet as pq
+
+    prompts = [f"bdl-a{i:04d}.wav" for i in range(201, 221)]
+    table = pq.read_table(
+        archive, columns=["file", "audio"], filters=[("file", "in", prompts)]
+    )
+    by_name = {row["file"]: row["audio"]["bytes"] for row in table.to_pylist()}
+    if len(table) != len(prompts) or set(by_name) != set(prompts):
+        raise ValueError("expected each BDL prompt a0201 through a0220 exactly once")
+    clips = []
+    bounds = {}
+    start = 0
+    for name in prompts:
+        rate, x = wavfile.read(io.BytesIO(by_name[name]))
+        if rate != 16000 or x.dtype != np.int16 or x.ndim != 1:
+            raise ValueError(f"unexpected format in {name}")
+        y = (
+            np.rint(resample_poly(x.astype(float), 3, 1))
+            .clip(-32767, 32767)
+            .astype("<i2")
+        )
+        gap = np.zeros(350 * FS // 1000, dtype="<i2")
+        clips.extend([y, gap])
+        bounds[name] = slice(start, start + len(y))
+        start += len(y) + len(gap)
+    source = np.concatenate(clips)
+    rows = {name: {} for name in prompts}
+    with tempfile.TemporaryDirectory(dir=ROOT / "build") as temp:
+        d = Path(temp)
+        profile = d / "target.voice"
+        compile_profile(SAMPLES / "enrollment.json", profile, 1.0)
+        wavfile.write(d / "source.wav", FS, source)
+        for key, args in [("previous", ["--classic"]), ("balanced", [])]:
+            subprocess.run(
+                [
+                    ROOT / "build/capt",
+                    "convert",
+                    d / "source.wav",
+                    d / "out.wav",
+                    "--profile",
+                    profile,
+                    "--atlas",
+                    ROOT / "build/full.atlas",
+                    "--mode",
+                    "balanced",
+                    "--seed",
+                    "73",
+                    *args,
+                ],
+                check=True,
+            )
+            output = pcm(d / "out.wav")
+            if len(output) != len(source):
+                raise ValueError("changed sample count")
+            for name, part in bounds.items():
+                rows[name][key] = score(source[part], output[part])
+    return rows
+
+
+def smoke():
+    # Re-render from the originals so a regression in the engine cannot
+    # hide behind unchanged example files. CI uses the small starter atlas.
+    rows = {}
+    with tempfile.TemporaryDirectory(dir=ROOT / "build") as temp:
+        d = Path(temp)
+        profile = d / "target.voice"
+        compile_profile(SAMPLES / "enrollment.json", profile, 1.0)
+        for case in CASES:
+            source = SAMPLES / case / "original.wav"
+            output = d / f"{case}.wav"
+            subprocess.run(
+                [
+                    ROOT / "build/capt",
+                    "convert",
+                    source,
+                    output,
+                    "--profile",
+                    profile,
+                    "--seed",
+                    "73",
+                    "--mode",
+                    "balanced",
+                ],
+                check=True,
+            )
+            value = score(pcm(source), pcm(output))
+            if not value >= 0.60:
+                raise ValueError(f"{case} starter atlas STOI regression ({value:.3f})")
+            rows[case] = {"balanced": value}
+    return rows
+
+
+def summarize(rows):
+    return {
+        "utterances": rows,
+        "mean": {
+            key: float(np.mean([r[key] for r in rows.values()]))
+            for key in next(iter(rows.values()))
+        },
+    }
+
+
+def pitch_comparison(source, result):
+    from parselmouth import Sound
+
+    def pitch(path):
+        snd = Sound(pcm(path).astype(float) / 32768, FS)
+        return snd.to_pitch_ac(
+            time_step=0.0025, pitch_floor=70, pitch_ceiling=400
+        ).selected_array["frequency"]
+
+    a, b = pitch(source), pitch(result)
+    both = (a > 0) & (b > 0)
+    if both.sum() < 2:
+        raise ValueError(f"insufficient voiced frames in {result}")
+    return {
+        "voicing_agreement": float(np.mean((a > 0) == (b > 0))),
+        "joint_voiced_frames": int(both.sum()),
+        "pitch_hz_correlation": float(np.corrcoef(a[both], b[both])[0, 1]),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--bdl", type=Path, help="local BDL Parquet file, requires pyarrow"
+    )
+    parser.add_argument(
+        "--smoke", action="store_true", help="reconvert examples with the starter atlas"
+    )
+    parser.add_argument(
+        "--praat",
+        action="store_true",
+        help="independent pitch check, requires praat-parselmouth and make demo",
+    )
+    args = parser.parse_args()
+    files = {"previous": "previous.wav", **MODES}
+    results = {}
+    for case in CASES:
+        root = SAMPLES / case
+        x = pcm(root / "original.wav")
+        results[case] = {k: score(x, pcm(root / f)) for k, f in files.items()}
+    report = {"metric": "STOI", "examples": summarize(results)}
+    if args.praat:
+        report["praat"] = {}
+        for case in CASES:
+            root = SAMPLES / case
+            report["praat"][case] = {
+                k: pitch_comparison(root / "original.wav", root / f)
+                for k, f in files.items()
+            }
+        for x, y in (("trajectory", "demo"), ("held", "held-demo")):
+            report["praat"][x] = pitch_comparison(
+                ROOT / "build" / f"{x}.wav", ROOT / "build" / f"{y}.wav"
+            )
+    if args.smoke:
+        report["starter"] = summarize(smoke())
+    if args.bdl:
+        report["bdl"] = summarize(sentences(args.bdl))
+    print(json.dumps(report, indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()

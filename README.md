@@ -6,13 +6,19 @@ CAPT converts mono speech into a timed stream of articulatory gestures, pitch an
 
 ## Listen to real speech
 
-Each comparison plays **target → original → CAPT transformation** with matched levels.
+**Hear the revision.** These level-matched clips play the previous Balanced output first, then the current output. Both use the same source, target profile, seed and atlas.
+
+[The night was calm and snowy](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/before-after.wav) · [Will we ever forget it](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/before-after.wav) · [For the twentieth time](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/before-after.wav)
+
+For the original voices, each comparison below plays **target → original → current CAPT transformation** with matched levels.
 
 - [The night was calm and snowy.](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/listen.wav)
 - [Will we ever forget it.](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/listen.wav)
 - [For the twentieth time that evening the two men shook hands.](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/listen.wav)
 
 [Individual WAVs, all three modes, source licenses and reproduction steps](examples/listening/README.md)
+
+On [20 additional sentences](docs/results.md#speech-comparisons), average STOI increased from 0.336 to 0.722 with the revised Balanced engine. The test compares speech envelopes against the original recording. Naturalness and resemblance to the target still need listening tests.
 
 ## First run
 
@@ -38,6 +44,8 @@ build/capt convert speech.wav converted.wav --atlas build/full.atlas --mode bala
 
 The full atlas contains 32,768 nodes. Omitting `--atlas` builds a 512-node starter atlas in memory. The generic voice needs no enrollment. Add `--profile target.voice` to select a target. Add `--sing` to transport relative intervals anchored at the first voiced note of a phrase. Output has the original sample count unless you request decay with `--tail-ms 40`. The file timeline excludes live buffering.
 
+The default path estimates continuous vocal tract movements and maintains voicing through short gaps. For the atlas-only version used before the revision, add `--classic` to `convert` or `analyze`. This build also renders older streams. Older decoders reject the new continuous controls.
+
 ### Save, project and replay
 
 ```sh
@@ -50,7 +58,7 @@ build/capt inspect strong.capt > controls.csv
 
 Replay only needs the packet file, the same target and renderer settings. The stream header fixes the seed and mode. With the same build, hardware and floating-point environment, `convert` and separate `analyze` plus `render` produce byte-identical WAVs. The renderer has no input for source audio, source anatomy, residuals or source phase. File transport is ordered. Corrupt framing, gaps, extra packets and inconsistent releases are rejected. This is a versioned experimental format. See [the wire contract](docs/format.md).
 
-**Privacy** — In a [six-speaker test](docs/results.md#recorded-speech), a simple classifier identified the original speaker in 48% of Strong outputs, compared with 16.7% chance. The three modes reduce control precision. Even Strong preserves timing, event classes and linguistic content. Neither packet projection nor replay proves that a person cannot be identified. Keep recordings, profiles, packets, control CSVs and private traces access-controlled. The target profile may contain identifiable fragments. The application performs no network operations.
+**Privacy** — In a [six-speaker test](docs/results.md#recorded-speech), a simple classifier identified the original speaker in 65.7% of Strong outputs, up from 48.0% before the speech revision. Chance was 16.7%. The three modes reduce control precision. Even Strong preserves timing, event classes and linguistic content. Neither packet projection nor replay proves that a person cannot be identified. Keep recordings, profiles, packets, control CSVs and private traces access-controlled. The target profile may contain identifiable fragments. The application performs no network operations.
 
 ### Guided enrollment
 
@@ -72,11 +80,11 @@ This opens the devices for 30 seconds. It prints callback losses, maximum queue 
 
 | Component | Location |
 | --- | --- |
-| Filterbank, pitch, LPC and event measurements | `include/capt/observe.hpp`, `spectrum.hpp` |
+| Filterbank, pitch, LPC and articulation | `include/capt/observe.hpp`, `spectrum.hpp`, `articulation.hpp` |
 | Tract, atlas construction and bounded decoder | `tract.hpp`, `atlas.hpp`, `analyzer.hpp` in the same directory |
 | Projection, validation and replay | `packet.hpp`, `profile.hpp`, `render.hpp` |
 | Callback adapters and CLI | `include/capt/live.hpp`, `src/device.hpp`, `src/main.cpp` |
 | Guided enrollment and independent control | `tools/enroll.py`, `tools/drive.py`, `src/calibration.cpp` |
-| Metrics, stress and tests | `tools/evaluate.py`, `tools/digit_trial.py`, `tools/pitch_probe.py`, `tools/stress.cpp`, `tests/` |
+| Metrics, stress and tests | `tools/evaluate.py`, `tools/digit_trial.py`, `tools/speech_trial.py`, `tools/pitch_probe.py`, `tools/stress.cpp`, `tests/` |
 
 Read [implementation decisions](docs/design.md), [experiments](docs/experiments.md) and [test results](docs/results.md). Run `build/capt --help` for options. Build output, target profiles and private recordings are ignored by Git. Only the licensed listening examples are included.

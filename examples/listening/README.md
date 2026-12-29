@@ -1,5 +1,9 @@
 # Listen to CAPT
 
+**Before and after** · [Night](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/before-after.wav) · [Question](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/before-after.wav) · [Evening](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/before-after.wav)
+
+These pairs play the Balanced output from [8a82873](https://github.com/Mefred/CAPT/commit/8a82873) first, pause for half a second, then play the new Balanced output. Each folder includes `previous.wav`, an unchanged copy of the earlier output. The same source, calibration, atlas and seed were used for both.
+
 Two source speakers, one target speaker and three English sentences. **Play a comparison** to hear the target speaker, the original speaker and the Balanced transformation, in that order. Each excerpt has one constant gain adjustment to match RMS levels, with half a second of silence between excerpts. Start at a low volume. The individual files retain their original levels.
 
 | Sentence | Play a comparison | Individual recordings | Raw CAPT outputs |
@@ -23,11 +27,19 @@ CAPT used a 32,768-node atlas, seed 73, speech pitch mapping and the default thr
 
 | Sentence | Original duration | Target | Original | Balanced | Fidelity | Strong |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Night | 1.625 s | 157.7 | 136.2 | 182.6 | 185.7 | 180.7 |
-| Question | 1.295 s | 180.0 | 128.4 | 168.6 | 168.1 | 169.1 |
-| Evening | 3.500 s | 169.7 | 127.1 | 166.5 | 164.9 | 164.7 |
+| Night | 1.625 s | 157.7 | 136.2 | 171.5 | 170.1 | 170.8 |
+| Question | 1.295 s | 180.0 | 128.4 | 167.3 | 167.4 | 166.7 |
+| Evening | 3.500 s | 169.7 | 127.1 | 150.6 | 151.1 | 151.6 |
 
-Balanced moved closer to the target median in Question and Evening. In Night it overshot the target by 24.9 Hz. The same CAPT observer measured every clip. Pitch alone does not establish speaker similarity, pronunciation quality or anonymity. These files are demonstrations of an experimental synthesizer. The transformed clips are synthetic.
+Balanced moved closer to the target median in all three examples. Evening still falls 19.1 Hz below the target median. CAPT's observer measured this table. These samples remain synthetic, and median pitch alone cannot establish speaker similarity.
+
+| Sentence | Previous STOI | Current Balanced STOI | Previous voicing agreement | Current voicing agreement |
+| --- | ---: | ---: | ---: | ---: |
+| Night | 0.445 | 0.719 | 81.8% | 95.7% |
+| Question | 0.218 | 0.721 | 73.5% | 94.4% |
+| Evening | 0.406 | 0.765 | 87.7% | 89.6% |
+
+These comparisons use the source recording as the time reference. Praat independently measured whether the source and output were voiced at the same times. STOI measures how closely the short-time speech envelopes track each other. Neither measurement establishes naturalness or anonymity. In the [digit trial](../../docs/results.md#recorded-speech) source identification increased with the revised engine.
 
 ## Reproduce the test
 
@@ -39,7 +51,9 @@ make atlas
 OPENBLAS_NUM_THREADS=1 python3 tools/listening.py
 ```
 
-This rebuilds the target profile, converts each original in all three modes and compares the results byte for byte with independent packet replay and the checked-in files. It writes intermediates to a temporary directory. The reference build used GCC 14.2, Python 3.12, NumPy 2.3.5 and SciPy 1.17.0 on x86-64 Linux. Floating-point differences between builds can affect the output. Use `--audio-only` to check the packaged audio without rebuilding the atlas. Use `--write` to intentionally replace the generated files.
+This rebuilds the target profile, converts each original in all three modes and compares the results byte for byte with independent packet replay and the checked-in files. It also runs `--classic` and checks the previous WAVs and both listening sequences. The `--write` switch preserves the historical WAVs. It writes intermediates to a temporary directory. The reference build used GCC 14.2, Python 3.12, NumPy 2.3.5 and SciPy 1.17.0 on x86-64 Linux. Floating-point differences between builds can affect the output. Use `--audio-only` to check the packaged audio without rebuilding the atlas. Use `--write` to intentionally replace the generated files.
+
+For the [speech metrics](../../docs/results.md#speech-comparisons), install `pystoi==0.4.1` and run `python3 tools/speech_trial.py`. The optional `--smoke` check repeats conversion with the 512-node starter atlas. The 0.60 threshold on each example is a regression alarm for this implementation.
 
 ## Recording credits and permissions
 

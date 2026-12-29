@@ -38,16 +38,20 @@ def sequence(clips):
         r * min(1.0, 0.8 * 32767 / np.max(np.abs(x.astype(float))))
         for x, r in zip(clips, rms)
     )
-    a, b, c = [np.rint(x * (level / r)).astype("<i2") for x, r in zip(clips, rms)]
-    gap = np.zeros(FS // 2, dtype="<i2")
-    return np.concatenate([a, gap, b, gap, c])
+    pieces = []
+    for x, r in zip(clips, rms):
+        if pieces:
+            pieces.append(np.zeros(FS // 2, dtype="<i2"))
+        pieces.append(np.rint(x * (level / r)).astype("<i2"))
+    return np.concatenate(pieces)
 
 
 def check(case):
     target = pcm(case / "target.wav")
     source = pcm(case / "original.wav")
     results = [pcm(case / f) for f in MODES.values()]
-    if any(len(x) != len(source) for x in results):
+    previous = pcm(case / "previous.wav")
+    if any(len(x) != len(source) for x in [previous, *results]):
         raise ValueError(f"Changed source duration in {case.name}")
     if len({x.tobytes() for x in [source, target, *results]}) != 2 + len(results):
         raise ValueError(f"Duplicate recordings in {case.name}")
@@ -55,6 +59,11 @@ def check(case):
         pcm(case / "listen.wav"), sequence([target, source, results[0]])
     ):
         raise ValueError(f"Incorrect listening sequence in {case.name}")
+
+    if np.array_equal(previous, results[0]) or not np.array_equal(
+        pcm(case / "before-after.wav"), sequence([previous, results[0]])
+    ):
+        raise ValueError(f"Incorrect before-and-after comparison in {case.name}")
 
     def median_hz(x):
         obs = measure(x.astype("f") / 32768)
@@ -108,7 +117,16 @@ def generate(case, directory, profile, atlas, write):
             ]
         ),
     )
-    for name in [*MODES.values(), "listen.wav"]:
+    baseline = directory / "previous.wav"
+    capt("convert", original, baseline, *common, "--classic", "--profile", profile)
+    if baseline.read_bytes() != (case / "previous.wav").read_bytes():
+        raise ValueError(f"Classic output drifted for {case.name}")
+    wavfile.write(
+        directory / "before-after.wav",
+        FS,
+        sequence([pcm(baseline), pcm(directory / MODES["balanced"])]),
+    )
+    for name in [*MODES.values(), "listen.wav", "before-after.wav"]:
         result = (directory / name).read_bytes()
         if write:
             (case / name).write_bytes(result)

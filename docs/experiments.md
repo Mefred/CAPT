@@ -91,3 +91,26 @@ OPENBLAS_NUM_THREADS=1 python3 tools/digit_trial.py build/fsdd build/full.atlas 
 The default run uses six speakers, ten digits, indices 0–4 for testing and 5–9 for training. Increase the latter with `--train 45`. To use disjoint recording indices for a second trial, add `--test-start 45 --train-start 10` to the default command. Test and training ranges must not overlap. Input is resampled from 8 to 48 kHz. A fixed shuffle (seed 736) orders each speaker and split separately. Examples are separated by 320 ms of silence within a stream. The decoder resets between streams. Generic rendering uses three projections of the same packet sequence. Temporary audio is deleted on completion.
 
 Both input and output are evaluated at 8 kHz with 13 cepstral coefficients from 24 triangular bands, summarized in 1, 3 and 8 temporal bins. Each condition trains its own kernel ridge digit classifier with all training speakers or all except the test speaker. A separate linear ridge classifier tries to identify the source speaker in the closed set, with all six speakers on both sides. Scores can reflect channel, duration, trimming and adaptation. Sessions are unknown. This trial measures neither transcription in conversation nor cross-session anonymity.
+
+## Continuous speech trial
+
+The [listening set](../examples/listening/README.md) includes reference originals and targets from different people. `tools/speech_trial.py` uses the original source as the time-aligned reference for short-time objective intelligibility (STOI). The target speaker reads at a different rate, which makes that take unsuitable as a time-aligned reference. The score uses full 48 kHz mono signals, divided by 32768, passed to the standard non-extended algorithm in pystoi. No time alignment or per-case optimization is applied.
+
+Run these commands after `make -j2` and `make atlas`. The last command takes a local copy of the [CMU ARCTIC BDL Parquet archive](https://huggingface.co/datasets/MikhailT/cmu-arctic/blob/b88ad416e092c4dfdffc6071f4b8e2d057a160f9/data/bdl-00000-of-00001-0c683a89629915f1.parquet).
+
+```sh
+OPENBLAS_NUM_THREADS=1 python3 tools/listening.py
+python3 -m pip install pystoi==0.4.1
+OPENBLAS_NUM_THREADS=1 python3 tools/speech_trial.py --smoke
+make demo
+python3 -m pip install praat-parselmouth==0.4.7
+OPENBLAS_NUM_THREADS=1 python3 tools/speech_trial.py --praat
+python3 -m pip install pyarrow
+OPENBLAS_NUM_THREADS=1 python3 tools/speech_trial.py --bdl /path/to/bdl.parquet
+```
+
+The additional trial selects BDL a0201 through a0220 in numeric order. It converts 16 kHz PCM to 48 kHz with polyphase resampling, rounds to PCM16 and inserts 350 ms of silence after each recording. Each condition processes the same continuous stream, keeping adaptation across the gaps. Each sentence is scored separately without the inserted silence and given equal weight. The comparison uses the same four target training recordings, full atlas, Balanced mode and seed 73 throughout. It measures the same source speaker as two published examples. The three published clips and the additional trial informed development.
+
+STOI was developed for degraded speech with a matching reference voice. Pitch, voice and vocal tract changes can lower it even for clear words. A high score can also reward keeping characteristics of the original speaker. Interpret it alongside listening, source identification and recognition tests. It gives no percentage of correctly understood words.
+
+The optional pitch check uses Praat autocorrelation between 70 and 400 Hz, sampling every 2.5 ms. It compares voicing decisions at every measured frame and computes Pearson correlation of the estimated frequencies in Hz only where both clips were judged voiced. These are diagnostic estimates. Different pitch trackers can disagree at onsets, offsets and transitions.
