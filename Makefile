@@ -34,3 +34,7 @@ demo: all
 	build/capt convert build/held.wav build/held-demo.wav --profile build/demo.voice
 	python3 tools/evaluate.py compare build/held.wav build/held-demo.wav
 .PHONY: demo
+
+player:
+	python3 tools/player.py
+.PHONY: player

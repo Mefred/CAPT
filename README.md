@@ -6,9 +6,11 @@ CAPT converts mono speech into a timed stream of articulatory gestures, pitch an
 
 ## Listen to real speech
 
-**Hear the revision.** These level-matched clips play the previous Balanced output first, then the current output. Both use the same source, target profile, seed and atlas.
+**Hear the revision.** These level-matched clips play the previous Balanced output first, then the current output. Both use the same source, target training recordings, seed and atlas.
 
 [The night was calm and snowy](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/before-after.wav) · [Will we ever forget it](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/before-after.wav) · [For the twentieth time](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/before-after.wav)
+
+Run `make player` and open `build/CAPT-listener.html` in a browser for an offline comparison. Press **A** and **B** to switch versions mid-word, **1** for the original and **2** for the target. **Blind test** shuffles the versions and hides their labels until you reveal them.
 
 For the original voices, each comparison below plays **target → original → current CAPT transformation** with matched levels.
 

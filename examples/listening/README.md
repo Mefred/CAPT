@@ -12,6 +12,16 @@ Two source speakers, one target speaker and three English sentences. **Play a co
 | Will we ever forget it. | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/listen.wav) | [Target](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/target.wav) · [Original](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/original.wav) | [Balanced](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/transformation.wav) · [Fidelity](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/transformation-fidelity.wav) · [Strong](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/transformation-strong.wav) |
 | For the twentieth time that evening the two men shook hands. | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/listen.wav) | [Target](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/target.wav) · [Original](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/original.wav) | [Balanced](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/transformation.wav) · [Fidelity](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/transformation-fidelity.wav) · [Strong](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/transformation-strong.wav) |
 
+## Offline player
+
+From the repository root, run `make player` or `python3 tools/player.py` with Python 3.10 or later. Open `build/CAPT-listener.html` in a browser. The file contains the audio and credits and works without a network connection.
+
+Press Space to play or pause. Use **A** and **B** to switch between the previous Balanced version and the current mode. Choose Balanced, Fidelity or Strong from the menu. Press **1** for the original voice or **2** for the target. Switching to or from the target restarts playback because it has its own timing. Use the waveform to seek and **Loop** to repeat the sentence.
+
+**Blind test** randomly assigns the two versions to A and B. Both show the original waveform to hide visual clues. Press **Reveal versions** to see which one you preferred. All six recordings for each sentence are matched by RMS level. The player saves no responses.
+
+To check playback locally, install the optional Python package `playwright` and run `python3 tests/player.py`. The check uses Chrome or Chromium from your path. If neither is present, install Chromium with `python3 -m playwright install chromium`.
+
 ## What each file contains
 
 - `target.wav` is a real recording of the target speaker reading the sentence. It is held out of enrollment and never enters conversion.

@@ -18,3 +18,13 @@ jobs:
       - run: |
           g++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -Iinclude tests/tests.cpp -o build/sanitize
           build/sanitize
+  player:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: make player
+      - run: python -m pip install playwright
+      - run: python tests/player.py

@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CAPT · Listening room</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f6fa;
+      color: #15233c;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      width: min(900px, 92%);
+      margin: 5vh auto 4vh;
+    }
+    header,
+    nav,
+    .bar,
+    .foot,
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header,
+    .foot {
+      justify-content: space-between;
+    }
+    header {
+      margin: 0 0 22px;
+    }
+    .logo {
+      font-weight: 850;
+      letter-spacing: -0.04em;
+      font-size: 24px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo svg {
+      color: #3158cc;
+    }
+    small,
+    .muted,
+    .foot,
+    details {
+      font-size: 14px;
+      color: #56657d;
+    }
+    header small {
+      letter-spacing: 0;
+      font-weight: 500;
+      margin-left: 8px;
+    }
+    .panel {
+      background: white;
+      border: 1px solid #dae0eb;
+      border-radius: 22px;
+      padding: clamp(16px, 4vw, 40px);
+      box-shadow: 0 12px 40px #14255209;
+    }
+    button,
+    select {
+      font: inherit;
+      cursor: pointer;
+      color: inherit;
+      border: 1px solid #c8d1e1;
+      border-radius: 10px;
+      background: #fff;
+      padding: 9px 15px;
+      min-height: 42px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    button:hover,
+    select:hover {
+      border-color: #365dc3;
+      background: #f1f5ff;
+    }
+    :focus-visible {
+      outline: 3px solid #ff9661;
+      outline-offset: 3px;
+    }
+    button[aria-pressed="true"] {
+      background: #e8efff;
+      border-color: #3158cc;
+      color: #214ac1;
+    }
+    nav button {
+      font-size: 19px;
+      min-width: 42px;
+      padding: 4px;
+    }
+    nav span,
+    .time,
+    kbd,
+    .tag {
+      font-family: ui-monospace, monospace;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+    nav span {
+      color: #425777;
+    }
+    h1 {
+      font-size: clamp(26px, 4vw, 38px);
+      line-height: 1.2;
+      letter-spacing: -0.04em;
+      margin: 0 0 24px;
+      font-weight: 650;
+      max-width: 780px;
+      text-wrap: balance;
+    }
+    .deck {
+      background: #122443;
+      color: white;
+      border-radius: 14px;
+      padding: 20px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 120px;
+      cursor: crosshair;
+      touch-action: pan-y;
+    }
+    .bar {
+      margin-top: 12px;
+      border-top: 1px solid #ffffff20;
+      padding-top: 15px;
+    }
+    .bar button {
+      background: transparent;
+      color: white;
+      border-color: #496080;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .bar button:hover,
+    .bar button[aria-pressed="true"] {
+      background: #294e74;
+      border-color: #87f0cc;
+      color: #87f0cc;
+    }
+    .bar svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    #play {
+      background: #92f4cd;
+      color: #0d2640;
+      border: none;
+      min-width: 104px;
+    }
+    #play:hover {
+      background: white;
+    }
+    #loop {
+      margin-left: auto;
+    }
+    .time {
+      color: #b4c9e6;
+      white-space: nowrap;
+    }
+    .row {
+      justify-content: space-between;
+      margin: 24px 0 12px;
+      flex-wrap: wrap;
+    }
+    .tag {
+      text-transform: uppercase;
+      color: #516480;
+      font-weight: 600;
+    }
+    .row button {
+      border: 0;
+      background: transparent;
+      color: #335ac9;
+      padding: 4px 0;
+      min-height: 30px;
+    }
+    .group {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .group button {
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 15px 20px;
+    }
+    kbd {
+      display: inline-grid;
+      place-items: center;
+      border-radius: 6px;
+      background: #e8edf5;
+      min-width: 28px;
+      height: 29px;
+    }
+    [aria-pressed="true"] kbd {
+      background: #3158cc;
+      color: white;
+    }
+    button small {
+      display: block;
+      font-size: 13px;
+      font-weight: 400;
+    }
+    .foot {
+      flex-wrap: wrap;
+      margin: 16px 2px;
+    }
+    details {
+      margin: 24px 2px;
+      font-size: 12px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    pre {
+      white-space: pre-wrap;
+    }
+    @media (max-width: 600px) {
+      main {
+        margin: 18px auto;
+      }
+      .logo small {
+        display: none;
+      }
+      .group button {
+        gap: 8px;
+        padding: 10px 8px;
+        font-size: 14px;
+      }
+      kbd {
+        min-width: 23px;
+        height: 24px;
+      }
+      button small {
+        font-size: 11px;
+      }
+      .bar {
+        gap: 8px;
+      }
+      .bar button {
+        padding: 6px 10px;
+      }
+      #play {
+        min-width: 42px;
+      }
+      .bar button span {
+        display: none;
+      }
+      .deck {
+        padding: 14px;
+      }
+      nav {
+        gap: 7px;
+      }
+      canvas {
+        height: 90px;
+      }
+      .foot {
+        gap: 4px;
+      }
+      .row {
+        margin-top: 18px;
+      }
+      .foot span:last-child {
+        display: none;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div class="logo">
+        <svg
+          width="32"
+          height="32"
+          viewBox="0 0 32 32"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3.3"
+          stroke-linecap="round"
+        >
+          <path d="M4 12v8m6-14v20m6-23v26m6-20v14m6-11v8" /></svg
+        >CAPT <small>Listening room</small>
+      </div>
+      <nav aria-label="Sentence">
+        <button id="prev" aria-label="Previous sentence">←</button
+        ><span id="count"></span
+        ><button id="next" aria-label="Next sentence">→</button>
+      </nav>
+    </header>
+    <section class="panel">
+      <h1 id="title"></h1>
+      <div class="deck">
+        <canvas
+          id="wave"
+          tabindex="0"
+          role="slider"
+          aria-label="Playback position"
+          aria-valuemin="0"
+        ></canvas>
+        <div class="bar">
+          <button id="play" aria-label="Play">
+            <svg viewBox="0 0 20 20" fill="currentColor">
+              <path id="icon" d="M5 2L18 10L5 18Z" /></svg
+            ><span id="action">Play</span>
+          </button>
+          <div class="time" id="clock"></div>
+          <button id="loop" aria-pressed="false" aria-label="Loop">
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+            >
+              <path
+                d="M1.5 10V8Q1.5 4 6 4H17M14 1L17 4L14 7M18.5 10V12Q18.5 16 14 16H3M6 13L3 16L6 19"
+              /></svg
+            ><span>Loop</span>
+          </button>
+        </div>
+      </div>
+      <div class="row">
+        <label for="mode" class="tag">Compare</label>
+        <select id="mode" aria-label="New version mode">
+          <option value="balanced">Balanced</option>
+          <option value="fidelity">Fidelity</option>
+          <option value="strong">Strong</option>
+        </select>
+        <button id="blind">Blind test</button>
+      </div>
+      <div class="group"><button id="a"></button><button id="b"></button></div>
+      <div class="row"><span class="tag">Human recordings</span></div>
+      <div class="group">
+        <button id="original">
+          <kbd>1</kbd><span>Original<small id="speaker"></small></span>
+        </button>
+        <button id="target">
+          <kbd>2</kbd><span>Target<small>Kathleen</small></span>
+        </button>
+      </div>
+      <p class="muted" id="status" role="status"></p>
+    </section>
+    <div class="foot">
+      <span>Level matched · 48 kHz mono · Offline</span
+      ><span>Space to play or pause · A / B to switch</span>
+    </div>
+    <details>
+      <summary>Recording credits and license</summary>
+      <p>
+        CMU ARCTIC recordings by John Kominek and Alan W. Black were resampled
+        to 48 kHz. Evening was trimmed to 0.30–3.80 seconds. Target and training
+        recordings from the Rhasspy Kathleen dataset (CC0 1.0). CAPT generated
+        the converted voices. Previous Balanced is from commit 6931cbc. The
+        target is a separate reading at its own pace.
+      </p>
+      <pre>__NOTICE__</pre>
+    </details>
+  </main>
+  <script id="data" type="application/json">
+    __CLIPS__
+  </script>
+  <script>
+    const get = (id) => document.getElementById(id),
+      clips = JSON.parse(get("data").textContent);
+    let sentence = 0,
+      mode = "balanced",
+      mapped = ["previous", mode],
+      active = "b",
+      blind = false;
+    let playing = false,
+      loop = false,
+      startTime = 0,
+      offset = 0,
+      ctx = null,
+      voice = null,
+      loadId = 0;
+    const tracks = () => clips[sentence].tracks;
+    const key = () =>
+      active === "a" ? mapped[0] : active === "b" ? mapped[1] : active;
+    const duration = () => tracks()[key()].frames / 48000;
+    const position = () =>
+      playing && ctx ? ctx.currentTime - startTime : offset;
+
+    // Unpack the embedded little-endian PCM once so the first switch is seamless.
+    for (const clip of clips) {
+      for (const record of Object.values(clip.tracks)) {
+        const raw = atob(record.pcm);
+        const samples = new Int16Array(record.frames);
+        for (let i = 0; i < samples.length; i++)
+          samples[i] = raw.charCodeAt(i * 2) | (raw.charCodeAt(i * 2 + 1) << 8);
+        record.samples = samples;
+        delete record.pcm;
+      }
+    }
+    function draw() {
+      const canvas = get("wave"),
+        g = canvas.getContext("2d"),
+        ratio = devicePixelRatio || 1;
+      const width = canvas.clientWidth,
+        height = canvas.clientHeight;
+      const w = Math.round(width * ratio),
+        h = Math.round(height * ratio);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      g.setTransform(ratio, 0, 0, ratio, 0, 0);
+      g.clearRect(0, 0, width, height);
+      const record =
+        tracks()[
+          blind && (active === "a" || active === "b") ? "original" : key()
+        ];
+      const data = record.samples,
+        step = 4,
+        bars = Math.ceil(width / step);
+      const elapsed = Math.max(0, Math.min(position(), duration())),
+        cursor = (width * elapsed) / duration();
+      if (!record.peaks || record.peaks.length !== bars) {
+        record.peaks = Array.from({ length: bars }, (_, i) => {
+          let peak = 0;
+          for (
+            let n = Math.floor((i * data.length) / bars);
+            n < ((i + 1) * data.length) / bars;
+            n++
+          )
+            peak = Math.max(peak, Math.abs(data[n]));
+          return Math.pow(peak / record.peak, 0.7);
+        });
+      }
+      record.peaks.forEach((peak, i) => {
+        const h = Math.max(2, peak * (height - 10));
+        g.fillStyle = i * step < cursor ? "#90f6cc" : "#7c9bce";
+        g.fillRect(i * step, (height - h) / 2, 2.5, h);
+      });
+      g.fillStyle = "#ffb46c";
+      g.fillRect(Math.min(cursor, width - 2), 0, 2, height);
+      get("clock").textContent =
+        elapsed.toFixed(2) + " / " + duration().toFixed(2) + " s";
+      canvas.setAttribute("aria-valuemax", duration().toFixed(2));
+      canvas.setAttribute("aria-valuenow", elapsed.toFixed(2));
+    }
+    function update() {
+      get("title").textContent = clips[sentence].title;
+      get("count").textContent =
+        String(sentence + 1).padStart(2, "0") +
+        " / " +
+        String(clips.length).padStart(2, "0");
+      get("speaker").textContent = clips[sentence].speaker;
+      for (const id of ["a", "b", "original", "target"])
+        get(id).setAttribute("aria-pressed", id === active);
+      ["a", "b"].forEach((id, i) => {
+        const name = blind
+          ? "Version " + id.toUpperCase()
+          : mapped[i] === "previous"
+            ? "Previous"
+            : "Current";
+        const detail = blind
+          ? "Hidden"
+          : mapped[i] === "previous"
+            ? "Balanced"
+            : get("mode").selectedOptions[0].text;
+        get(id).innerHTML =
+          "<kbd>" +
+          id.toUpperCase() +
+          "</kbd><span>" +
+          name +
+          "<small>" +
+          detail +
+          "</small></span>";
+      });
+      get("mode").disabled = blind;
+      get("blind").textContent = blind ? "Reveal versions" : "Blind test";
+      get("status").textContent = blind
+        ? "A and B are shuffled. The waveform shows the original recording."
+        : "Switch while playing to compare the same word. The target starts from the beginning.";
+      const action = playing ? "Pause" : "Play";
+      get("action").textContent = action;
+      get("play").setAttribute("aria-label", action);
+      get("icon").setAttribute(
+        "d",
+        playing ? "M4 3H8V17H4ZM12 3H16V17H12Z" : "M5 2L18 10L5 18Z",
+      );
+      get("loop").setAttribute("aria-pressed", loop);
+      draw();
+    }
+    function stop() {
+      loadId++;
+      if (voice) {
+        const now = ctx.currentTime;
+        const volume = voice.gain.gain;
+        if (volume.cancelAndHoldAtTime) volume.cancelAndHoldAtTime(now);
+        else {
+          const level = volume.value;
+          volume.cancelScheduledValues(now);
+          volume.setValueAtTime(level, now);
+        }
+        volume.linearRampToValueAtTime(0, now + 0.01);
+        voice.node.stop(now + 0.011);
+        voice = null;
+      }
+      playing = false;
+    }
+    async function play() {
+      const token = ++loadId,
+        entry = tracks()[key()];
+      if (offset >= duration()) offset = 0;
+      try {
+        if (!ctx) ctx = new AudioContext();
+        if (ctx.state !== "running") await ctx.resume();
+        if (token !== loadId) return;
+        if (!entry.buffer) {
+          entry.buffer = ctx.createBuffer(1, entry.frames, 48000);
+          const channel = entry.buffer.getChannelData(0);
+          for (let i = 0; i < entry.frames; i++)
+            channel[i] = entry.samples[i] / 32768;
+        }
+        const node = ctx.createBufferSource(),
+          gain = ctx.createGain(),
+          now = ctx.currentTime;
+        node.buffer = entry.buffer;
+        node.loop = loop;
+        node.connect(gain).connect(ctx.destination);
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(entry.gain, now + 0.01);
+        voice = { node, gain };
+        startTime = now - offset;
+        node.start(now, offset);
+        node.onended = () => {
+          if (voice?.node === node) {
+            voice = null;
+            playing = false;
+            offset = 0;
+            update();
+          }
+        };
+        playing = true;
+        update();
+        const tick = () => {
+          if (!playing || token !== loadId) return;
+          if (loop && position() >= duration())
+            startTime += duration() * Math.floor(position() / duration());
+          draw();
+          requestAnimationFrame(tick);
+        };
+        tick();
+      } catch (e) {
+        playing = false;
+        update();
+        get("status").textContent =
+          "Audio unavailable. Open the downloaded file in a browser and press Play.";
+      }
+    }
+    function change(fn, restart = false) {
+      const resume = playing;
+      offset = restart ? 0 : Math.min(position(), duration());
+      stop();
+      fn();
+      update();
+      if (resume) play();
+    }
+    function select(id) {
+      change(() => (active = id), active === "target" || id === "target");
+    }
+    function seek(seconds) {
+      change(() => (offset = Math.min(duration(), Math.max(0, seconds))));
+    }
+    function sentenceStep(d) {
+      change(() => {
+        sentence = (sentence + d + clips.length) % clips.length;
+      }, true);
+    }
+    get("play").onclick = () => {
+      if (playing) {
+        offset = position();
+        stop();
+        update();
+      } else play();
+    };
+    get("loop").onclick = () => {
+      loop = !loop;
+      if (voice) voice.node.loop = loop;
+      update();
+    };
+    get("blind").onclick = () => {
+      if (blind) {
+        blind = false;
+        update();
+        return;
+      }
+      stop();
+      blind = true;
+      offset = 0;
+      active = "a";
+      mapped = Math.random() < 0.5 ? ["previous", mode] : [mode, "previous"];
+      update();
+    };
+    get("mode").onchange = () =>
+      change(() => {
+        mode = get("mode").value;
+        mapped = ["previous", mode];
+        active = "b";
+      }, true);
+    for (const id of ["a", "b", "original", "target"])
+      get(id).onclick = () => select(id);
+    get("prev").onclick = () => sentenceStep(-1);
+    get("next").onclick = () => sentenceStep(1);
+    get("wave").onpointerdown = (e) =>
+      seek(
+        ((e.clientX - get("wave").getBoundingClientRect().left) /
+          get("wave").clientWidth) *
+          duration(),
+      );
+    get("wave").onkeydown = (e) => {
+      if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+        seek(position() + (e.key === "ArrowLeft" ? -0.1 : 0.1));
+      }
+    };
+    document.onkeydown = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === "SELECT")
+        return;
+      if (e.key === " " && e.target.matches("summary")) return;
+      const item = { a: "a", b: "b", 1: "original", 2: "target", " ": "play" }[
+        e.key.toLowerCase()
+      ];
+      if (item) {
+        e.preventDefault();
+        if (!e.repeat) get(item).click();
+      }
+    };
+    window.addEventListener("resize", draw);
+    update();
+  </script>
+</html>
