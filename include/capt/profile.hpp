@@ -80,6 +80,10 @@ struct Profile {
     Anatomy tract{};
     float ref = 6, spread = 3, low = 60, high = 1100, gain = .32f, oq = .62f, jitter = .002f,
           shimmer = .012f, tau = .012f, speed = 95, effort = .7f, breath = .005f;
+    struct Timbre {
+        float body = 0, tilt = 0, air = 0;
+        Vec<4> center{8600, 7300, 7000, 3900}, width{3000, 2900, 1850, 1550};
+    } timbre;
     struct Bucket {
         unsigned place, regime, flags;
         std::vector<Entry> entries;
@@ -90,7 +94,7 @@ struct Profile {
     void load(std::istream &i) {
         std::string magic;
         i >> magic;
-        check(magic == "CAPTVOICE3", "unsupported target");
+        check(magic == "CAPTVOICE3" || magic == "CAPTVOICE4", "unsupported target");
         auto number = [&](float a, float b) {
             float x;
             check((i >> x) && std::isfinite(x) && x >= a && x <= b, "invalid target parameter");
@@ -119,6 +123,16 @@ struct Profile {
         speed = number(8, 400);
         effort = number(.05, 2);
         breath = number(0, .3);
+        timbre = {};
+        if (magic == "CAPTVOICE4") {
+            timbre.body = number(-2, 3);
+            timbre.tilt = number(-5, 2);
+            timbre.air = number(0, .018f);
+            for (int k = 0; k < 4; ++k) {
+                timbre.center[k] = number(2800, 11000);
+                timbre.width[k] = number(850, 3400);
+            }
+        }
         int ng = integer(0, 256), np = integer(0, 64), nb = integer(0, 17);
         for (int j = 0; j < ng; j++) {
             Bucket b;

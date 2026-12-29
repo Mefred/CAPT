@@ -264,11 +264,62 @@ def primitives(s, p):
     return result
 
 
+# Weak priors are used for labels missing from a short enrollment.
+# Each pair is a spectral centroid and RMS width, both in Hz, for a
+# labial, dental, alveolar or postalveolar fricative.
+JET_PRIORS = [(8600, 3000), (7300, 2900), (7000, 1850), (3900, 1550)]
+
+
+def fit_timbre(train):
+    vowels = []
+    jets = [[] for _ in JET_PRIORS]
+    for s in train:
+        x = s["x"]
+        if len(x) < 960:
+            continue
+        f, power = signal.welch(
+            x.astype(float), FS, window="hann", nperseg=960, noverlap=720, nfft=2048
+        )
+        power /= max(1e-20, power.sum())
+
+        def db(lo, hi, f=f, power=power):
+            return 10 * np.log10(1e-12 + power[(f >= lo) & (f < hi)].sum())
+
+        if s["flags"] & 1024 and s["f"]:
+            vowels.append([db(80, 350), db(1250, 4500), db(6900, 15000)])
+        if s["flags"] & 8 and 4 <= s["place"] <= 7:
+            k = s["place"] - 4
+            m = (f >= 2200) & (f < 15500)
+            if power[m].sum() < 0.4 or db(6000, 15000) < -30:
+                continue
+            center = np.average(f[m], weights=power[m])
+            width = np.sqrt(np.average((f[m] - center) ** 2, weights=power[m]))
+            jets[k].append((center, width))
+
+    # Fit broad tendencies only. Restrict compensation when the recording
+    # chain or a single vowel could dominate the estimate.
+    body, tilt, air = 0.0, 0.0, 0.0
+    if vowels:
+        low, high, upper = np.median(vowels, axis=0)
+        confidence = min(1.0, len(vowels) / 6)
+        body = confidence * np.clip(0.85 * (low + 5), -2, 3)
+        tilt = confidence * np.clip(0.65 * (high + 15), -5, 2)
+        if upper > -48:
+            air = confidence * min(0.018, 0.52 * 10 ** (upper / 20))
+    settings = [body, tilt, air]
+    for prior, group in zip(JET_PRIORS, jets):
+        data = np.median(group, axis=0) if group else np.asarray(prior)
+        center, width = np.clip(data, [2800, 850], [11000, 3400])
+        settings.extend([center, width])
+    return settings
+
+
 def compile_profile(manifest, out, weight):
     skipped = []
     data = list(segments(manifest, out, skipped))
     train = [s for s in data if not s["held"]]
     p = fit_physical(train)
+    timbre = fit_timbre(train)
     groups = defaultdict(list)
     pulses = defaultdict(list)
     bursts = {}
@@ -343,8 +394,9 @@ def compile_profile(manifest, out, weight):
             def line(*args):
                 print(*(format(float(x), ".9g") for x in args), file=file)
 
-            print("CAPTVOICE3", file=file)
+            print("CAPTVOICE4", file=file)
             line(*p, *settings)
+            line(*timbre)
             line(len(groups), len(selected), len(bursts))
             for key, rows in groups.items():
                 rows.sort(key=lambda s: (s["q"][0], s["effort"], s["f"]))
@@ -378,6 +430,7 @@ def compile_profile(manifest, out, weight):
         "held_out_segments": len(data) - len(train),
         "held_out_scored": len(test),
         "physical": p.tolist(),
+        "timbre": [float(v) for v in timbre],
         "pulses": len(selected),
         "bursts": len(bursts),
         "buckets": len(groups),

@@ -123,6 +123,14 @@ class Renderer {
         float returnFlow = 0, remainder = 0, air = 0, periodic = 0, jet = 0;
         float dc = 0, a = 0, b = 0, c = 0, d = 0;
         float power = .08f, scale = 0, low = 0;
+        float body = 0, mid = 0, level = 0, amount = 0;
+        unsigned jetIndex = 0;
+        JetState lip;
+        float balance(float x, float warmth, float tilt) {
+            body += .040f * (x - body);
+            mid += .115f * (x - mid);
+            return x + periodic * (warmth * body + tilt * (x - mid));
+        }
         float tick(float step, float phase, float noise, float pulse, float breath, bool pure) {
             float impulse = remainder;
             remainder = 0;
@@ -149,6 +157,11 @@ class Renderer {
             return z;
         }
     } carrier;
+    // A radiated noise component models turbulence at the teeth and
+    // lips, outside the bandwidth of the oral inversion. Only the
+    // target's calibrated jet and seeded noise generate this component.
+    std::array<Jet, 5> outlets;
+    float warmth = 0, tilt = 0;
     bool tube = false;
     int silent = 0;
     // Local calibration entries use atlas coordinates. Convert only the
@@ -174,7 +187,7 @@ class Renderer {
     }
 
     Block articulate(const Control &control, float f, int valid) {
-        Block out{};
+        Block out{}, direct{};
         bool active = control.flags & Tube, sounding = active && (control.flags & Voice);
         silent = active ? 0 : std::min(10, silent + 1);
         if (control.gap || silent == 10) {
@@ -210,6 +223,11 @@ class Renderer {
             current = pending;
         float periodic = sounding ? .82f + .18f * control.q[9] : 0;
         float turbulenceGain = active ? .5f * (1 + control.q[10]) : 0;
+        bool front = active && opt.distributed && (control.flags & Fric) && control.place >= 4 &&
+                     control.place <= 7;
+        unsigned index = front ? control.place - 3 : 0;
+        float amount = front ? .83f * turbulenceGain : sounding ? p.timbre.air : 0;
+        float retained = sqrtf(1 - amount * amount);
         float emphasis = .15f * (p.effort - .7f) * control.e[0];
         float gain = active ? .65f * p.gain * expf(2.76f * (control.q[11] - 1) + emphasis) : 0;
         float alpha = opt.dynamics ? clip(.0075f / p.tau, .35f, 1) : 1;
@@ -268,7 +286,12 @@ class Renderer {
                 phase -= 1;
                 wrap(control.tag == Irregular);
             }
-            float jet = 1.1f * carrier.jet * turbulence.step(rng.noise(), jetFilter);
+            float white = rng.noise();
+            float jet = 1.1f * carrier.jet * turbulence.step(white, jetFilter);
+            auto &lip = carrier.lip;
+            float radiated = lip.step(white, outlets[index]);
+            float from = index == carrier.jetIndex ? radiated : lip.response(outlets[carrier.jetIndex]);
+            direct[i] = std::lerp(carrier.amount * from, amount * radiated, w);
             if (!active)
                 jet = 0;
             float external = 0;
@@ -284,21 +307,25 @@ class Renderer {
             source = active ? (.22f * source + .78f * carrier.low) * (1 + shimmer) : 0;
             if (opt.scattering) {
                 guide.tick(source, sealed, jet, opt.distributed ? loc : 1);
-                out[i] = carrier.outlet(guide.last + external);
+                out[i] = carrier.balance(carrier.outlet(guide.last + external), warmth, tilt);
             } else
                 out[i] = filter.tick(sealed ? 0 : source + jet) + external;
             power += sq(out[i]);
         }
-        carrier.power += .21f * (power / valid - carrier.power);
+        carrier.power += .26f * (power / valid - carrier.power);
         // One gain ramp per hop, with a 10 ms power memory. A floor
         // prevents a silent tract from causing unbounded attack gain.
-        float scale = gain / sqrtf(.002f + carrier.power);
+        float scale = gain * retained / sqrtf(.002f + carrier.power);
         for (int i = 0; i < valid; i++) {
             recover = std::min(1.f, recover + 1.f / (2 * H));
             float amp = std::lerp(carrier.scale, scale, (i + 1.f) / valid);
-            out[i] = tanhf(out[i] * amp * recover);
+            float level = std::lerp(carrier.level, gain, (i + 1.f) / valid);
+            out[i] = tanhf((out[i] * amp + level * direct[i]) * recover);
             check(std::isfinite(out[i]), "nonfinite acoustic output");
         }
+        carrier.amount = amount;
+        carrier.level = gain;
+        carrier.jetIndex = index;
         carrier.scale = scale;
         shape = target;
         freq = f;
@@ -312,6 +339,11 @@ class Renderer {
           bases{analytical(p.oq), analytical(p.oq - .11f), analytical(std::min(.95f, p.oq + .14f))},
           shape(geometry({}, 0, p.tract)) {
         check(seed, "zero seed");
+        warmth = powf(10, p.timbre.body / 10) - 1;
+        tilt = powf(10, p.timbre.tilt / 20) - 1;
+        outlets[0].design(9900, 3800);
+        for (int i = 0; i < 4; ++i)
+            outlets[i + 1].design(p.timbre.center[i], 1.414214f * p.timbre.width[i]);
         if (opt.residuals)
             calibrate();
         guide.configure(shape);

@@ -184,6 +184,61 @@ void tube_controls() {
     REQUIRE(renderer.releases == 1);
     rejects([&] { renderer.render(encode(event), Fidelity); });
 }
+void timbre_controls() {
+    Articulation a;
+    for (int i = 0; i < 2; ++i)
+        a.registerSample(st(320));
+    // Check on actual eight-hop refresh boundaries. After a 5 ms
+    // glitch, allow one semitone at 40 ms and 15 cents at 300 ms.
+    for (int i = 2; i < 120; ++i) {
+        a.registerSample(st(135));
+        if (i + 1 == 16)
+            REQUIRE(std::abs(a.center - st(135)) < 1);
+    }
+    REQUIRE(std::abs(a.center - st(135)) < .15f);
+    for (int i = 0; i < 1200; ++i)
+        a.registerSample(st(170));
+    REQUIRE(a.learned == 480 && std::abs(a.center - st(170)) < .01f);
+    Observation noise;
+    noise.center = 2600;
+    noise.spread = 900;
+    noise.zcr = .11f;
+    Control c;
+    c.flags = Tube | Vowel | Air;
+    a.refineFricative(c, noise, -14);
+    a.refineFricative(c, noise, -14);
+    REQUIRE(!(c.flags & Fric));
+    a.refineFricative(c, noise, -14);
+    REQUIRE((c.flags & Fric) && c.place == 7 && c.q[10] > 0);
+    c.flags = Tube | Release;
+    c.place = 6;
+    c.offset = 9;
+    c.counter = 14;
+    auto before = encode(c);
+    a.refineFricative(c, noise, -14);
+    REQUIRE(before == encode(c));
+
+    // Seven distinct activations survive both routes to Strong. Old
+    // packets carrying intermediate values must still be playable.
+    c = {};
+    c.flags = Tube | Air;
+    int levels = 0;
+    float last = -2;
+    for (int k = -127; k <= 127; ++k) {
+        c.q[0] = k / 127.f;
+        auto fine = encode(c);
+        auto b = project(fine, Fidelity, Balanced);
+        auto strong = project(fine, Fidelity, Strong);
+        REQUIRE(strong == project(b, Balanced, Strong));
+        auto value = decode(strong, Strong).q[0];
+        REQUIRE(value >= last);
+        levels += value != last;
+        last = value;
+        strong.put(24, 8, 8 << 4);
+        REQUIRE(decode(strong, Strong).q[0] > 0);
+    }
+    REQUIRE(levels == 7);
+}
 void replay_properties(bool tube) {
     Profile p;
     Renderer r1(p, 42), r2(p, 42);
@@ -602,6 +657,7 @@ void observations() {
 int main() try {
     wire();
     tube_controls();
+    timbre_controls();
     replay_properties(false);
     replay_properties(true);
     search();

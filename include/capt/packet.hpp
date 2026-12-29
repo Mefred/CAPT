@@ -117,9 +117,18 @@ inline Packet project(Packet p, Mode from, Mode to) {
         p.put(222, 4, level ? 0 : p.get(222, 4) & 12);
         // Strong retains broad movement, suppressing fine longitudinal
         // variation and unused atlas details before the stream is stored.
-        if (level == Balanced && (p.get(0, 16) & Tube))
+        if (level == Balanced && (p.get(0, 16) & Tube)) {
+            // Use seven symmetric levels in the existing four-bit
+            // container. Readers still accept earlier 15-level streams.
+            for (int i = 0; i < 6; ++i) {
+                int pos = 24 + 8 * i;
+                int v = int(p.get(pos, 8) >> 4) - maximum(4);
+                int coarse = shrink(shrink(v, 4, 3), 3, 4);
+                p.put(pos, 8, (coarse + maximum(4)) << 4);
+            }
             for (int i : strongOmissions)
                 p.put(24 + 8 * i, 8, maximum(4) << 4);
+        }
     }
     return p;
 }

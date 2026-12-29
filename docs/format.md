@@ -6,7 +6,7 @@ This implementation revises the proposed v2.1 offset-binary midpoint decoder. A 
 | --- | --- |
 | 0 | Mode, 0 Fidelity, 1 Balanced, 2 Strong |
 | 1, 2 | 48000 samples/s, 120 samples/hop |
-| 3, 4 | Atlas schema 0x2103 and target schema 3 |
+| 3, 4 | Atlas schema 0x2103 and target control interface 3 |
 | 5 | Nonzero 32-bit xorshift seed, independent of source data |
 | 6 | Stream epoch, default 1 |
 | 7 | Number of nonempty packets |
@@ -60,6 +60,10 @@ The renderer uses the primary location for jet injection and releases. The other
 | Uncertainty | 4 | 2 | 0 |
 
 For b signed bits let M = 2^(b−1)−1. Divide by range, clip to [−1,1], multiply by M and round half away from zero. Store k + M in the high b bits of its field. All lower bits are zero. The all-ones retained code is invalid. Decode by subtracting M and dividing by M before restoring the range. For the next smaller range m, use sign(k) floor((|k|m + floor(M/2))/M). Always pass through Balanced en route to Strong. Neutral remains exactly zero. No reverse projection exists. Uncertainty uses rounded 0–15 in Fidelity, high two bits divided by three in Balanced and unavailable (CSV −1) in Strong.
+
+The packet header identifies the control interface. Target files use a separate version. The renderer accepts both `CAPTVOICE3` and `CAPTVOICE4` files with this interface. Replaying a historical performance with updated software can change the sound. Preserve the original build and target to reproduce the exact waveform.
+
+For q0 through q5, current Strong tube projection rounds the signed four-bit code to a three-bit signed grid and expands it back to the four-bit field. The seven stored signed values are −7, −5, −2, 0, 2, 5 and 7. Earlier 15-level streams remain readable. Already projected streams are never rewritten by same-mode projection.
 
 Strong tube packets store neutral codes in q6, q7, q8, q12, q14 and q15. The first three are the finest spatial details, and the last three are unused atlas details. Projection removes them on the Balanced-to-Strong step. The reader rejects non-neutral values there. Regenerate experimental Strong tube streams created at `44ba6e0` from Fidelity or Balanced. Classic packets have no such requirement.
 

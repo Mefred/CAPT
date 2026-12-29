@@ -17,6 +17,11 @@ struct Jet {
         float t = clip((location - x[j]) / (x[j + 1] - x[j]), 0, 1);
         center = std::lerp(f[j], f[j + 1], t);
         float bw = std::lerp(width[j], width[j + 1], t);
+        design(center, bw);
+    }
+    // Gaussian amplitude response. Its power width is bw / sqrt(2).
+    void design(float frequency, float bw) {
+        center = frequency;
         float sum = 0;
         for (int i = 0; i < taps; i++) {
             float time = (i - 23.5f) / rate;
@@ -40,6 +45,9 @@ struct JetState {
     float step(float sample, const Jet &filter) {
         std::memmove(history.data() + 1, history.data(), (Jet::taps - 1) * sizeof(float));
         history[0] = sample;
+        return response(filter);
+    }
+    float response(const Jet &filter) const {
         float value = 0;
         for (int i = 0; i < Jet::taps; i++)
             value += history[i] * filter.coeff[i];

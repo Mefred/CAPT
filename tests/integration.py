@@ -46,6 +46,21 @@ def test(d):
     manifest.write_text(json.dumps(dict(data, recordings=data["recordings"][:1])))
     report = compile_profile(manifest, voice, 1.0)
     assert report["pulses"] and report["bursts"] and report["lag_pairs"][8]
+    rows = voice.read_text().splitlines()
+    assert rows[0] == "CAPTVOICE4"
+    assert len(rows[2].split()) == 11
+    assert np.all(np.isfinite(report["timbre"]))
+    legacy = d / "legacy.voice"
+    legacy.write_text("\n".join(["CAPTVOICE3", rows[1], *rows[3:]]) + "\n")
+    run("render", score, d / "legacy.wav", "--profile", legacy)
+    run("render", score, d / "classic.wav", "--profile", voice)
+    assert (d / "legacy.wav").read_bytes() == (d / "classic.wav").read_bytes()
+    for slot, bad in [(0, "3.01"), (1, "-5.1"), (2, "nan"), (7, "12000"), (10, "0")]:
+        values = rows[2].split()
+        values[slot] = bad
+        broken = d / "broken.voice"
+        broken.write_text("\n".join([*rows[:2], " ".join(values), *rows[3:]]))
+        run("render", score, d / "bad.wav", "--profile", broken, fail=True)
     # An independent synthetic sequence must have no effect on fitting.
     drive(ROOT / "examples/held.json", d / "held.capt")
     run("render", d / "held.capt", d / "held.wav")
@@ -90,6 +105,8 @@ def test(d):
     (d / "old.atlas").write_bytes(struct.pack("<I", 0x2103))
     run("analyze", src, d / "old", "--atlas", d / "old.atlas", fail=True)
     run("convert", src, wav, *opts, "--profile", voice)
+    run("render", stream, d / "uncolored.wav", "--profile", legacy)
+    assert (d / "uncolored.wav").read_bytes() != wav.read_bytes()
     src.unlink()
     run("render", stream, d / "replayed.wav", "--profile", voice)
     assert wav.read_bytes() == (d / "replayed.wav").read_bytes()

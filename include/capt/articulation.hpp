@@ -1,4 +1,5 @@
 #pragma once
+#include "atlas.hpp"
 #include "observe.hpp"
 #include "tract.hpp"
 
@@ -15,8 +16,12 @@ struct OralBasis {
         for (int m = 0; m < modes; m++)
             for (int j = 0; j < cells; j++)
                 basis[m][j] = cosf(pi * (j + .5f) * (m + 1) / cells);
-        for (int i = 0; i < 240; i++)
-            window[i] = .5f - .5f * cosf(2 * pi * i / 239);
+        // Lean the aperture toward the newest samples to compensate
+        // decimator delay and target posture smoothing.
+        for (int i = 0; i < 240; i++) {
+            float t = i < 160 ? i / 160.f : (239 - i) / 79.f;
+            window[i] = .5f - .5f * cosf(pi * t);
+        }
     }
     // Estimate longitudinal movements from impedance discontinuities.
     // The lattice fit and all of its coefficients stay in the analyzer.
@@ -74,6 +79,33 @@ struct Articulation {
     int missing = 0, learned = 0, support = 0;
     Vec<OralBasis::modes> bias{};
     bool voiced = false;
+    Vec<480> history{};
+    int cursor = 0;
+    float scale = 3.3f;
+    // An isolated octave peak must not set the register for an entire
+    // phrase. Use a rolling median and a bounded robust spread in semitones.
+    void registerSample(float value) {
+        history[cursor] = value;
+        cursor = (cursor + 1) % int(history.size());
+        learned = std::min(learned + 1, int(history.size()));
+        if (learned > 12 && cursor % 8)
+            return;
+        auto tmp = history;
+        auto middle = tmp.begin() + learned / 2;
+        std::nth_element(tmp.begin(), middle, tmp.begin() + learned);
+        float next = *middle;
+        float offset = 0;
+        for (int i = 0; i < learned; ++i) {
+            offset += clip(tmp[i] - next, -5, 5);
+            tmp[i] = std::abs(tmp[i] - next);
+        }
+        next += offset / learned;
+        std::nth_element(tmp.begin(), middle, tmp.begin() + learned);
+        float spread = clip(1.4826f * *middle, 2.8f, 3.9f);
+        spread = std::lerp(3.3f, spread, std::min(1.f, learned / 140.f));
+        center = learned <= 12 ? next : center + .22f * (next - center);
+        scale += .2f * (spread - scale);
+    }
     Peak period(const float *end) const {
         // Compare the same recent window at each lag, discounting pairs
         // with different amplitudes. A clipped prior allows a new pitch
@@ -128,16 +160,13 @@ struct Articulation {
             missing = 0;
             fundamental = p.f;
             float value = st(fundamental);
-            if (p.r > .76f && reliable && learn) {
-                if (!learned)
-                    center = value;
-                learned = std::min(480, learned + 1);
-                center += clip(value - center, -6, 6) / learned;
-            }
+            if (p.r > .71f && level > -23 && reliable && learn)
+                registerSample(value);
             float delta = learned && std::abs(value - center) < 9
-                              ? clip((value - center) / 3.3f, -1.9f, 1.9f)
+                              ? clip((value - center) / scale, -1.55f, 1.9f)
                               : pitch * .96f;
-            pitch += .18f * clip(delta - pitch, -.64f, .64f);
+            if (p.r > .46f)
+                pitch += .18f * clip(delta - pitch, -.64f, .64f);
             voiced = true;
         } else {
             missing = std::min(25, missing + 1);
@@ -164,12 +193,39 @@ struct Articulation {
         c.pitch = voiced ? pitch : 0;
         c.q[9] = voiced ? clip((p.r - .25f) * 3 - 1) : -1;
     }
+    // A concentrated front-cavity noise peak can sit below the old
+    // 3 kHz cutoff. Require persistent aperiodic evidence before taking
+    // over from the beam, and preserve the exact release decision.
+    int narrow = 0;
+    unsigned frication = 0;
+    void refineFricative(Control &c, const Observation &o, float level) {
+        bool eligible = !(c.flags & Release) && !o.tonal && level > -26 && o.zcr > .065f &&
+                        o.center > 2100 && o.spread < .54f * o.center;
+        narrow = eligible ? std::min(3, narrow + 1) : 0;
+        if (!narrow)
+            frication = 0;
+        if (narrow < 3)
+            return;
+        // Postalveolar, alveolar or diffuse anterior turbulence.
+        if (!frication)
+            frication = o.center < 3900 ? 7 : o.spread < 1750 ? 6 : 5;
+        c.flags = Tube | Narrow | Fric;
+        c.place = frication;
+        c.tag = Unvoiced;
+        c.regime = 0;
+        c.pitch = 0;
+        c.q[9] = -1;
+        c.q[10] = std::max(c.q[10], frication == 7 ? .35f : .7f);
+        c.q[13] = placeLocation(frication);
+        voiced = false;
+    }
     void refine(Control &c, const Observer &input, const std::array<Observation, lag + 1> &obs, int t,
                 bool singing, bool adapt) {
         if (c.flags & (Unknown | Quiet | Seal)) {
             voiced = false;
             fundamental = pitch = 0;
-            missing = 0;
+            missing = narrow = 0;
+            frication = 0;
             return;
         }
         auto &o = obs[t];
@@ -189,11 +245,15 @@ struct Articulation {
         if (!o.clipped)
             peak = std::max({level, peak - .0075f, -48.f});
         level = clip(level - peak, -48, 0);
-        float hf = obs[std::max(0, t - 2)].hf;
+        const auto &noise = obs[std::max(0, t - 2)];
+        float hf = noise.hf;
         c.flags |= Tube;
         c.q[9] = c.tag ? 1 : -1;
-        if (!singing)
+        c.q[10] = 2 * clip((hf - .04f) / .8f, 0, 1) - 1;
+        if (!singing) {
             track(c, end, hf, level, !o.clipped);
+            refineFricative(c, noise, level);
+        }
         auto gesture = oral.fit(end - 240);
         // Estimate the session's persistent posture from prominent voiced
         // frames with a neutral prior. Preserve movement about that mean.
@@ -205,7 +265,6 @@ struct Articulation {
                 bias[m] += clip(gesture[m] - bias[m]) / (support + 160);
             c.q[m] = clip(gesture[m] - bias[m]);
         }
-        c.q[10] = 2 * clip((hf - .04f) / .8f, 0, 1) - 1;
         c.q[11] = clip(1 + (level + std::min(0.f, level + 26)) / 24);
         c.e[0] = clip(1 + level / 18);
     }
