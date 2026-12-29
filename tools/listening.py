@@ -1,0 +1,154 @@
+"""Regenerate or verify the licensed speech comparisons with the CAPT CLI."""
+
+import argparse
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from acoustics import FS, ROOT, measure
+from enroll import compile_profile
+from evaluate import voiced
+from scipy.io import wavfile
+
+SAMPLES = ROOT / "examples/listening"
+CASES = ("night", "question", "evening")
+MODES = {
+    "balanced": "transformation.wav",
+    "fidelity": "transformation-fidelity.wav",
+    "strong": "transformation-strong.wav",
+}
+
+
+def pcm(path):
+    rate, x = wavfile.read(path)
+    if rate != FS or x.dtype != np.int16 or x.ndim != 1 or not len(x):
+        raise ValueError(f"Expected nonempty 48 kHz mono PCM16 in {path}")
+    if np.std(x) < 1 or np.max(np.abs(x.astype(float))) >= 32767:
+        raise ValueError(f"Silent or full-scale audio in {path}")
+    return x
+
+
+def sequence(clips):
+    # Apply a single attenuation per excerpt. Retain dynamics and leave
+    # headroom even when the raw outputs have very different crest factors.
+    rms = [np.sqrt(np.mean(x.astype(float) ** 2)) for x in clips]
+    level = min(
+        r * min(1.0, 0.8 * 32767 / np.max(np.abs(x.astype(float))))
+        for x, r in zip(clips, rms)
+    )
+    a, b, c = [np.rint(x * (level / r)).astype("<i2") for x, r in zip(clips, rms)]
+    gap = np.zeros(FS // 2, dtype="<i2")
+    return np.concatenate([a, gap, b, gap, c])
+
+
+def check(case):
+    target = pcm(case / "target.wav")
+    source = pcm(case / "original.wav")
+    results = [pcm(case / f) for f in MODES.values()]
+    if any(len(x) != len(source) for x in results):
+        raise ValueError(f"Changed source duration in {case.name}")
+    if len({x.tobytes() for x in [source, target, *results]}) != 2 + len(results):
+        raise ValueError(f"Duplicate recordings in {case.name}")
+    if not np.array_equal(
+        pcm(case / "listen.wav"), sequence([target, source, results[0]])
+    ):
+        raise ValueError(f"Incorrect listening sequence in {case.name}")
+
+    def median_hz(x):
+        obs = measure(x.astype("f") / 32768)
+        pitches = obs[voiced(obs), 1]
+        if not pitches.size:
+            raise ValueError(f"No voiced frames in {case.name}")
+        return round(float(np.median(pitches)), 1)
+
+    print(
+        case.name,
+        "samples",
+        len(source),
+        "median Hz (target, original, balanced, fidelity, strong)",
+        [median_hz(x) for x in (target, source, *results)],
+    )
+
+
+def generate(case, directory, profile, atlas, write):
+    def capt(*args):
+        subprocess.run([ROOT / "build/capt", *args], check=True)
+
+    original = case / "original.wav"
+    common = ["--atlas", atlas, "--seed", "73"]
+    fine = directory / "fidelity.capt"
+    capt("analyze", original, fine, *common, "--mode", "fidelity")
+    for mode, name in MODES.items():
+        stream = directory / f"{mode}.capt"
+        if mode != "fidelity":
+            capt("project", fine, stream, "--mode", mode)
+        capt("render", stream, directory / "replay.wav", "--profile", profile)
+        capt(
+            "convert",
+            original,
+            directory / name,
+            *common,
+            "--profile",
+            profile,
+            "--mode",
+            mode,
+        )
+        if (directory / name).read_bytes() != (directory / "replay.wav").read_bytes():
+            raise ValueError(f"Replay mismatch for {case.name}/{mode}")
+    wavfile.write(
+        directory / "listen.wav",
+        FS,
+        sequence(
+            [
+                pcm(case / "target.wav"),
+                pcm(original),
+                pcm(directory / MODES["balanced"]),
+            ]
+        ),
+    )
+    for name in [*MODES.values(), "listen.wav"]:
+        result = (directory / name).read_bytes()
+        if write:
+            (case / name).write_bytes(result)
+        elif (case / name).read_bytes() != result:
+            raise ValueError(f"Different from checked-in audio: {case.name}/{name}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true", help="replace the generated WAVs")
+    mode.add_argument(
+        "--audio-only",
+        action="store_true",
+        help="check the shipped clips without an atlas",
+    )
+    args = parser.parse_args()
+    cases = [SAMPLES / name for name in CASES]
+    manifest = SAMPLES / "enrollment.json"
+    for row in json.loads(manifest.read_text())["recordings"]:
+        path = (SAMPLES / row["file"]).resolve()
+        if path.parent != SAMPLES / "training" or row["split"] != "train":
+            raise ValueError("Only the separate target enrollment set may be fitted")
+        pcm(path)
+    if not args.audio_only:
+        atlas = ROOT / "build/full.atlas"
+        if not atlas.is_file():
+            parser.error("Build the 32,768-node atlas with make atlas first")
+        with tempfile.TemporaryDirectory(dir=ROOT / "build") as temp:
+            directory = Path(temp)
+            profile = directory / "target.voice"
+            stats = compile_profile(manifest, profile, 1.0)
+            print(json.dumps(stats, indent=2))
+            if not stats["pulses"] or not stats["bursts"]:
+                raise ValueError("Target calibration lost its excitation bank")
+            for case in cases:
+                generate(case, directory, profile, atlas, args.write)
+    for case in cases:
+        check(case)
+
+
+if __name__ == "__main__":
+    main()

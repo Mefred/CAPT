@@ -1,0 +1,199 @@
+{
+  "authorized": true,
+  "recordings": [
+    {
+      "file": "training/a0329.wav",
+      "split": "train",
+      "segments": [
+        {
+          "start": 7920,
+          "end": 27360,
+          "label": "a"
+        },
+        {
+          "start": 48480,
+          "end": 53280,
+          "label": "n"
+        },
+        {
+          "start": 57600,
+          "end": 71520,
+          "label": "i"
+        }
+      ]
+    },
+    {
+      "file": "training/a0102.wav",
+      "split": "train",
+      "segments": [
+        {
+          "start": 2880,
+          "end": 6480,
+          "label": "i"
+        },
+        {
+          "start": 8688,
+          "end": 12288,
+          "label": "mid"
+        },
+        {
+          "start": 14112,
+          "end": 17520,
+          "label": "f"
+        },
+        {
+          "start": 18960,
+          "end": 23664,
+          "label": "open"
+        },
+        {
+          "start": 24816,
+          "end": 26400,
+          "label": "l"
+        },
+        {
+          "start": 27312,
+          "end": 31200,
+          "label": "o"
+        },
+        {
+          "start": 31968,
+          "end": 34416,
+          "label": "mid"
+        },
+        {
+          "start": 36576,
+          "end": 44448,
+          "label": "s"
+        },
+        {
+          "start": 47328,
+          "end": 53760,
+          "label": "u"
+        },
+        {
+          "start": 54240,
+          "end": 58560,
+          "label": "n"
+        }
+      ]
+    },
+    {
+      "file": "training/a0098.wav",
+      "split": "train",
+      "segments": [
+        {
+          "start": 2784,
+          "end": 6720,
+          "label": "sh"
+        },
+        {
+          "start": 8208,
+          "end": 11904,
+          "label": "e"
+        },
+        {
+          "start": 13104,
+          "end": 17712,
+          "label": "l"
+        },
+        {
+          "start": 22176,
+          "end": 23328,
+          "label": "k"
+        },
+        {
+          "start": 26544,
+          "end": 29136,
+          "label": "open"
+        },
+        {
+          "start": 29856,
+          "end": 32880,
+          "label": "r"
+        },
+        {
+          "start": 35232,
+          "end": 39216,
+          "label": "i"
+        },
+        {
+          "start": 44160,
+          "end": 48624,
+          "label": "u"
+        }
+      ]
+    },
+    {
+      "file": "training/a0333.wav",
+      "split": "train",
+      "segments": [
+        {
+          "start": 2976,
+          "end": 5232,
+          "label": "i"
+        },
+        {
+          "start": 7488,
+          "end": 9600,
+          "label": "s"
+        },
+        {
+          "start": 11280,
+          "end": 13776,
+          "label": "i"
+        },
+        {
+          "start": 14976,
+          "end": 17184,
+          "label": "s"
+        },
+        {
+          "start": 18960,
+          "end": 23520,
+          "label": "n"
+        },
+        {
+          "start": 25008,
+          "end": 31200,
+          "label": "o"
+        },
+        {
+          "start": 35664,
+          "end": 36768,
+          "label": "p"
+        },
+        {
+          "start": 40800,
+          "end": 42288,
+          "label": "l"
+        },
+        {
+          "start": 43344,
+          "end": 46944,
+          "label": "e"
+        },
+        {
+          "start": 48960,
+          "end": 52704,
+          "label": "s"
+        },
+        {
+          "start": 55584,
+          "end": 57504,
+          "label": "f"
+        },
+        {
+          "start": 59280,
+          "end": 63360,
+          "label": "i"
+        },
+        {
+          "start": 71280,
+          "end": 77424,
+          "label": "u"
+        }
+      ]
+    }
+  ]
+}

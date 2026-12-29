@@ -2,7 +2,17 @@
 
 CAPT converts mono speech into a timed stream of articulatory gestures, pitch and expression. A separate synthesizer performs those gestures with either a generic tract or a calibrated target voice. The streaming path is C++20. Offline enrollment and evaluation use Python, NumPy and SciPy. There are no neural networks or downloaded voice models.
 
-**Research software.** Expect synthetic speech and missed or misclassified sounds. The design is experimental. Intelligibility, naturalness, speaker similarity, anonymity and deadline reliability on real devices remain open questions. The example target is synthetic. Only enroll people whose recordings you have permission to use for this purpose.
+**Research software.** Expect synthetic speech and missed or misclassified sounds. The design is experimental. Intelligibility, naturalness, speaker similarity, anonymity and deadline reliability on real devices remain open questions. The build demo uses a synthetic target. The listening examples use licensed human speech. Only enroll people whose recordings you have permission to use for this purpose.
+
+## Listen to real speech
+
+Each comparison plays **target → original → CAPT transformation** with matched levels.
+
+- [The night was calm and snowy.](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/listen.wav)
+- [Will we ever forget it.](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/listen.wav)
+- [For the twentieth time that evening the two men shook hands.](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/listen.wav)
+
+[Individual WAVs, all three modes, source licenses and reproduction steps](examples/listening/README.md)
 
 ## First run
 
@@ -69,4 +79,4 @@ This opens the devices for 30 seconds. It prints callback losses, maximum queue 
 | Guided enrollment and independent control | `tools/enroll.py`, `tools/drive.py`, `src/calibration.cpp` |
 | Metrics, stress and tests | `tools/evaluate.py`, `tools/digit_trial.py`, `tools/pitch_probe.py`, `tools/stress.cpp`, `tests/` |
 
-Read [implementation decisions](docs/design.md), [experiments](docs/experiments.md) and [test results](docs/results.md). Run `build/capt --help` for options. Build output, target profiles and recordings are excluded from Git.
+Read [implementation decisions](docs/design.md), [experiments](docs/experiments.md) and [test results](docs/results.md). Run `build/capt --help` for options. Build output, target profiles and private recordings are ignored by Git. Only the licensed listening examples are included.

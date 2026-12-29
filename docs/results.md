@@ -29,7 +29,7 @@ The following table uses a separate set of recordings, indices 10–14 for train
 | Held-out sequence, fitted profile | 0.978 | 87.5% | 0.433 | 0.984 |
 | Synthetic English, generic full atlas | 0.952 | 76.4% | 0.684 | 2.183 |
 
-The English diagnostic was a 5.4-second eSpeak NG en-us utterance. All three comparisons use the same observer on both sides. Pitch is scored only where both sides are judged voiced. This can exclude missing voicing, and isolated octave errors or little pitch variation can have a large effect on correlation. The 0.95 research target did not hold across inputs. No human voice was used as an enrollment target.
+The English diagnostic was a 5.4-second eSpeak NG en-us utterance. All three comparisons use the same observer on both sides. Pitch is scored only where both sides are judged voiced. This can exclude missing voicing, and isolated octave errors or little pitch variation can have a large effect on correlation. The 0.95 research target did not hold across inputs. These tests used synthetic targets. The separate [listening examples](../examples/listening/README.md) use a human target from a CC0 speech dataset.
 
 ## Gesture recovery
 
