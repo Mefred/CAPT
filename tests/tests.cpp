@@ -92,6 +92,23 @@ void tube_controls() {
         c.flags = f;
         rejects([&] { encode(c); });
     }
+    Control all;
+    all.flags = Tube | Air;
+    all.q.fill(.8f);
+    auto balanced = project(encode(all), Fidelity, Balanced);
+    auto strong = project(balanced, Balanced, Strong);
+    auto coarse = decode(strong, Strong);
+    for (int i = 0; i < 16; ++i) {
+        REQUIRE(decode(balanced, Balanced).q[i] > .7f);
+        if ((i >= 6 && i <= 8) || i == 12 || i >= 14) {
+            REQUIRE(coarse.q[i] == 0);
+            auto invalid = strong;
+            invalid.put(24 + i * 8, 8, 128);
+            rejects([&] { decode(invalid, Strong); });
+        } else {
+            REQUIRE(coarse.q[i] > .7f);
+        }
+    }
     for (int n : {19, 23, 24, 30}) {
         Anatomy anatomy{n};
         Q q;

@@ -7,7 +7,7 @@ namespace capt {
 // the two highest spatial frequencies and the radiation boundary.
 struct OralBasis {
     static constexpr int cells = 12, modes = 9;
-    Vec<cells> neutral{0, -1.5f, -.5f, -1, -.5f, 0, 0, 0, 0, .4f, 1, 1.6f};
+    Vec<cells> neutral{.8f, -1.1f, 0, -1, -.25f, -.6f, -.1f, 0, 0, .3f, .9f, 1.1f};
     Vec<modes> limits{1.9f, 1.6f, 1.4f, 1.2f, 1, .9f, .85f, .8f, .75f};
     std::array<Vec<cells>, modes> basis{};
     Vec<240> window{};
@@ -71,7 +71,7 @@ inline const OralBasis oral;
 
 struct Articulation {
     float peak = -18, fundamental = 0, center = 0, pitch = 0;
-    int missing = 0, learned = 0;
+    int missing = 0, learned = 0, support = 0;
     Vec<OralBasis::modes> bias{};
     bool voiced = false;
     Peak period(const float *end) const {
@@ -195,10 +195,15 @@ struct Articulation {
         if (!singing)
             track(c, end, hf, level, !o.clipped);
         auto gesture = oral.fit(end - 240);
+        // Estimate the session's persistent posture from prominent voiced
+        // frames with a neutral prior. Preserve movement about that mean.
+        bool update = adapt && (c.flags & Voice) && level > -20 && !o.clipped;
+        if (update)
+            support = std::min(1200, support + 1);
         for (int m = 0; m < OralBasis::modes; m++) {
-            if (adapt && (c.flags & Voice) && level > -20 && !o.clipped)
-                bias[m] += .0025f * (clip(gesture[m]) - bias[m]);
-            c.q[m] = clip(gesture[m] - .25f * bias[m]);
+            if (update)
+                bias[m] += clip(gesture[m] - bias[m]) / (support + 160);
+            c.q[m] = clip(gesture[m] - bias[m]);
         }
         c.q[10] = 2 * clip((hf - .04f) / .8f, 0, 1) - 1;
         c.q[11] = clip(1 + (level + std::min(0.f, level + 26)) / 24);

@@ -98,6 +98,7 @@ inline Packet encode(Control c) {
     p.put(222, 4, unsigned(std::round(clip(c.u, 0, 1) * 15)));
     return p;
 }
+constexpr int strongOmissions[] = {6, 7, 8, 12, 14, 15};
 inline Packet project(Packet p, Mode from, Mode to) {
     check(from >= Fidelity && from <= to && to <= Strong, "privacy downgrade");
     for (int level = from; level < to; level++) {
@@ -114,6 +115,11 @@ inline Packet project(Packet p, Mode from, Mode to) {
         if (p.get(168, 2))
             reduce(152, 16, 4);
         p.put(222, 4, level ? 0 : p.get(222, 4) & 12);
+        // Strong retains broad movement, suppressing fine longitudinal
+        // variation and unused atlas details before the stream is stored.
+        if (level == Balanced && (p.get(0, 16) & Tube))
+            for (int i : strongOmissions)
+                p.put(24 + 8 * i, 8, maximum(4) << 4);
     }
     return p;
 }
@@ -147,6 +153,9 @@ inline Control decode(const Packet &p, Mode mode) {
     check(!(u & ((1 << (2 * mode)) - 1)), "unused uncertainty bits");
     c.u = mode == Strong ? -1 : mode == Balanced ? float(u >> 2) / 3 : u / 15.f;
     validate(c);
+    if (mode == Strong && (c.flags & Tube))
+        for (int i : strongOmissions)
+            check(c.q[i] == 0, "noncanonical strong posture");
     if (c.flags & (Quiet | Unknown | Deferred))
         check(c.q == Q{} && c.e == Vec<6>{} && !u, "hidden inactive data");
     return c;
