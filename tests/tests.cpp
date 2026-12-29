@@ -184,6 +184,60 @@ void tube_controls() {
     REQUIRE(renderer.releases == 1);
     rejects([&] { renderer.render(encode(event), Fidelity); });
 }
+void drive_levels() {
+    Articulation a;
+    Observation o;
+    o.pitch = {160, .94f};
+    // A very quiet but correlated lead-in used to put the first
+    // syllable at the peak even when it was more than 15 dB below it.
+    for (int i = 0; i < 8; ++i)
+        a.relativeLevel(-56, o);
+    REQUIRE(a.relativeLevel(-32, o) < -17);
+    REQUIRE(a.softHops == 0);
+    for (int i = 0; i < 80; ++i) {
+        float before = a.peak;
+        a.relativeLevel(-48, o);
+        REQUIRE(before - a.peak < .51f);
+    }
+    REQUIRE(a.peak >= -37 && a.peak < -35);
+    float before = a.peak;
+    o.clipped = true;
+    REQUIRE(a.relativeLevel(-3, o) == 0);
+    REQUIRE(a.peak == before);
+    o.clipped = false;
+    a.registerSample(st(160));
+    for (int i = 0; i < 80; ++i)
+        a.relativeLevel(-52, o);
+    REQUIRE(before - a.peak < .25f);
+
+    // Compare the ring against a direct average through wraps, changes
+    // in period, unvoiced intervals and a one-sample final block.
+    DrivePower meter;
+    std::vector<float> history;
+    float mean = .08f;
+    for (int hop = 0; hop < 40; ++hop) {
+        bool voiced = hop % 4 != 1;
+        float freq = hop % 3 == 0 ? 50 : hop % 3 == 1 ? 175 : 1200;
+        int n = hop == 39 ? 1 : H;
+        Block x{};
+        for (int i = 0; i < n; ++i) {
+            x[i] = .3f * sinf(.04f * (hop * H + i));
+            history.push_back(sq(x[i]));
+        }
+        auto recent = [&](int length) {
+            length = std::min(length, int(history.size()));
+            float power = 0;
+            for (int i = 1; i <= length; ++i)
+                power += history[history.size() - i];
+            return power / length;
+        };
+        float power = recent(n);
+        if (voiced)
+            power = .5f * (power + recent(std::max(H, int(rate / freq))));
+        mean += (power > mean ? .75f : .6f) * (power - mean);
+        REQUIRE(std::abs(meter.update(x, n, freq, voiced) - mean) < 1e-6f);
+    }
+}
 void timbre_controls() {
     Articulation a;
     for (int i = 0; i < 2; ++i)
@@ -657,6 +711,7 @@ void observations() {
 int main() try {
     wire();
     tube_controls();
+    drive_levels();
     timbre_controls();
     replay_properties(false);
     replay_properties(true);

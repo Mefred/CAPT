@@ -19,7 +19,7 @@ struct OralBasis {
         // Lean the aperture toward the newest samples to compensate
         // decimator delay and target posture smoothing.
         for (int i = 0; i < 240; i++) {
-            float t = i < 160 ? i / 160.f : (239 - i) / 79.f;
+            float t = i < 180 ? i / 180.f : (239 - i) / 59.f;
             window[i] = .5f - .5f * cosf(pi * t);
         }
     }
@@ -28,7 +28,7 @@ struct OralBasis {
     Vec<modes> fit(const float *x) const {
         Vec<240> signal;
         for (int i = 0; i < 240; i++)
-            signal[i] = (x[i] - .96f * x[i - 1]) * window[i];
+            signal[i] = (x[i] - .87f * x[i - 1]) * window[i];
         std::array<double, cells> r{}, a{};
         for (int d = 0; d < cells; d++)
             for (int i = d; i < 240; i++)
@@ -75,8 +75,8 @@ struct OralBasis {
 inline const OralBasis oral;
 
 struct Articulation {
-    float peak = -18, fundamental = 0, center = 0, pitch = 0;
-    int missing = 0, learned = 0, support = 0;
+    float peak = -14, fundamental = 0, center = 0, pitch = 0;
+    int missing = 0, learned = 0, support = 0, softHops = 0;
     Vec<OralBasis::modes> bias{};
     bool voiced = false;
     Vec<480> history{};
@@ -219,12 +219,24 @@ struct Articulation {
         c.q[13] = placeLocation(frication);
         voiced = false;
     }
+    // An isolated correlation peak in the noise before a word must not
+    // turn that word up to full scale. Let sustained soft voicing lower
+    // the initial reference gradually until pitch tracking can take over.
+    float relativeLevel(float level, const Observation &o) {
+        bool soft = !learned && !o.clipped && o.pitch.r > .72f && level > -64 && level < -37;
+        softHops = soft ? std::min(softHops + 1, 9) : 0;
+        if (softHops > 8)
+            peak = std::min(peak, std::max(peak - .5f, level + 12));
+        if (!o.clipped)
+            peak = std::max({level, peak - .003f, -48.f});
+        return clip(level - peak, -48, 0);
+    }
     void refine(Control &c, const Observer &input, const std::array<Observation, lag + 1> &obs, int t,
                 bool singing, bool adapt) {
         if (c.flags & (Unknown | Quiet | Seal)) {
             voiced = false;
             fundamental = pitch = 0;
-            missing = narrow = 0;
+            missing = narrow = softHops = 0;
             frication = 0;
             return;
         }
@@ -238,13 +250,7 @@ struct Articulation {
         for (int i = -300; i < right; i++)
             power += sq(middle[i]);
         float level = db(power / (300 + right));
-        // A quiet, periodic input can establish its own reference. Avoid
-        // setting the reference from unvoiced leading noise.
-        if (!learned && o.pitch.r > .8f && !o.clipped && level < -38)
-            peak = std::min(peak, level + 14);
-        if (!o.clipped)
-            peak = std::max({level, peak - .0075f, -48.f});
-        level = clip(level - peak, -48, 0);
+        level = relativeLevel(level, o);
         const auto &noise = obs[std::max(0, t - 2)];
         float hf = noise.hf;
         c.flags |= Tube;

@@ -49,6 +49,36 @@ class FormantFilter {
         return y;
     }
 };
+// Measure the radiated drive before gain. A single 2.5 ms block may
+// contain only the closed part of a glottal cycle. On voiced segments
+// include a full period of the target, bounded by 50 Hz and available
+// history. No lookahead, source phase or dynamic allocation is needed.
+struct DrivePower {
+    Vec<1024> history{};
+    unsigned cursor = 0, count = 0;
+    float mean = .08f;
+    float update(const Block &samples, int valid, float frequency, bool voiced) {
+        float sum = 0;
+        for (int i = 0; i < valid; ++i) {
+            history[cursor] = sq(samples[i]);
+            sum += history[cursor];
+            cursor = (cursor + 1) % history.size();
+        }
+        count = std::min(unsigned(history.size()), count + valid);
+        float power = sum / valid;
+        if (voiced) {
+            unsigned period = unsigned(clip(rate / frequency, H, rate / 50));
+            unsigned window = std::min(count, period);
+            for (unsigned i = valid; i < window; ++i)
+                sum += history[(cursor + history.size() - 1 - i) % history.size()];
+            power = .5f * (power + sum / window);
+        }
+        // Track attacks faster than decay to avoid amplifying the first
+        // cycle after quiet or a large change in the tract response.
+        mean += (power > mean ? .75f : .6f) * (power - mean);
+        return mean;
+    }
+};
 class Renderer {
     const Profile &p;
     RenderOptions opt;
@@ -122,7 +152,8 @@ class Renderer {
     struct Carrier {
         float returnFlow = 0, remainder = 0, air = 0, periodic = 0, jet = 0;
         float dc = 0, a = 0, b = 0, c = 0, d = 0;
-        float power = .08f, scale = 0, low = 0;
+        DrivePower drive;
+        float scale = 0, low = 0;
         float body = 0, mid = 0, level = 0, amount = 0;
         unsigned jetIndex = 0;
         JetState lip;
@@ -230,7 +261,11 @@ class Renderer {
         float retained = sqrtf(1 - amount * amount);
         float emphasis = .15f * (p.effort - .7f) * control.e[0];
         float gain = active ? .65f * p.gain * expf(2.76f * (control.q[11] - 1) + emphasis) : 0;
-        float alpha = opt.dynamics ? clip(.0075f / p.tau, .35f, 1) : 1;
+        // The direct jet restores energy above the oral low-pass cutoff.
+        // Limit the lift to front frication and ramp it with jet strength.
+        if (front)
+            gain *= 1 + .4f * turbulenceGain;
+        float alpha = opt.dynamics ? clip(.010f / p.tau, .35f, 1) : 1;
         if (active)
             for (int j = 0; j < 16; j++)
                 posture[j] += alpha * (control.q[j] - posture[j]);
@@ -248,7 +283,6 @@ class Renderer {
             sealed = 0;
         int releaseAt = (control.flags & Release) ? position(control.offset) : -1;
         Jet jetFilter(clip(.835f + .04f * (posture[13] - .6f), .78f, .87f));
-        float power = 0;
         for (int i = 0; i < valid; i++) {
             float t = (i + 1.f) / valid;
             float w = t * t * (3 - 2 * t);
@@ -287,7 +321,7 @@ class Renderer {
                 wrap(control.tag == Irregular);
             }
             float white = rng.noise();
-            float jet = 1.1f * carrier.jet * turbulence.step(white, jetFilter);
+            float jet = 1.6f * carrier.jet * turbulence.step(white, jetFilter);
             auto &lip = carrier.lip;
             float radiated = lip.step(white, outlets[index]);
             float from = index == carrier.jetIndex ? radiated : lip.response(outlets[carrier.jetIndex]);
@@ -303,19 +337,17 @@ class Renderer {
                 burstIndex++;
                 remaining--;
             }
-            carrier.low += .26f * (source - carrier.low);
+            carrier.low += .4f * (source - carrier.low);
             source = active ? (.22f * source + .78f * carrier.low) * (1 + shimmer) : 0;
             if (opt.scattering) {
                 guide.tick(source, sealed, jet, opt.distributed ? loc : 1);
                 out[i] = carrier.balance(carrier.outlet(guide.last + external), warmth, tilt);
             } else
                 out[i] = filter.tick(sealed ? 0 : source + jet) + external;
-            power += sq(out[i]);
         }
-        carrier.power += .26f * (power / valid - carrier.power);
-        // One gain ramp per hop, with a 10 ms power memory. A floor
-        // prevents a silent tract from causing unbounded attack gain.
-        float scale = gain * retained / sqrtf(.002f + carrier.power);
+        float power = carrier.drive.update(out, valid, f, sounding);
+        // A floor prevents a silent tract from causing unbounded attack gain.
+        float scale = gain * retained / sqrtf(.002f + power);
         for (int i = 0; i < valid; i++) {
             recover = std::min(1.f, recover + 1.f / (2 * H));
             float amp = std::lerp(carrier.scale, scale, (i + 1.f) / valid);
@@ -340,7 +372,8 @@ class Renderer {
           shape(geometry({}, 0, p.tract)) {
         check(seed, "zero seed");
         warmth = powf(10, p.timbre.body / 10) - 1;
-        tilt = powf(10, p.timbre.tilt / 20) - 1;
+        // The source filter already supplies part of the vowel roll-off.
+        tilt = powf(10, .75f * p.timbre.tilt / 20) - 1;
         outlets[0].design(9900, 3800);
         for (int i = 0; i < 4; ++i)
             outlets[i + 1].design(p.timbre.center[i], 1.414214f * p.timbre.width[i]);
