@@ -30,11 +30,25 @@ Each record has a 32-bit zero-based consecutive hop index and a 32-byte payload.
 | 222–225 | Uncertainty |
 | 226–255 | Must be zero |
 
-Event bits 0 through 13 mean constriction, seal, release, frication, aspiration, voice, nasal, lateral, rhotic, ballistic contact, vowel, silence, unknown and unresolved place. Bits 14 and 15 are reserved. Silence and unknown are exclusive. A seal excludes release and oral frication. Unknown plus gap resets continuity. A release triggers once. The next flagged release must advance its counter by one, including 255 to 0. A gap clears this expectation. Only a release has sub-hop timing. Encode sample n with min(15, floor((16n+60)/120)), decode k with floor((120k+8)/16). Clamp to the last valid representative on partial hops. Maximum error over a full hop is six samples. Aspiration and voice changes take hop precision.
+Event bits 0 through 13 mean constriction, seal, release, frication, aspiration, voice, nasal, lateral, rhotic, ballistic contact, vowel, silence, unknown and unresolved place. Bit 14 selects the reduced tube coordinates described below. Bit 15 is reserved. The selector requires at least one event and is forbidden on silence, unknown and seal packets. Older builds reject bit 14. Use `analyze --classic` to write packets for older readers. Silence and unknown are exclusive. A seal excludes release and oral frication. Unknown plus gap resets continuity. A release triggers once. The next flagged release must advance its counter by one, including 255 to 0. A gap clears this expectation. Only a release has sub-hop timing. Encode sample n with min(15, floor((16n+60)/120)), decode k with floor((120k+8)/16). Clamp to the last valid representative on partial hops. Maximum error over a full hop is six samples. Aspiration and voice changes take hop precision.
 
 Classes 0–16 are neutral, open vowel, mid vowel, close vowel, labial, dental, alveolar, postalveolar, palatal, velar, uvular, pharyngeal, glottal, nasal, lateral, rhotic and multiple constrictions. Class 31 requires a deferred seal. Regimes 0–7 are unvoiced, modal, breathy, pressed, irregular, whispered, high-register and unknown. Regimes 1–4 and 6 require voice and a pitch tag. Only regime 4 uses tag 3. Phrase starts require tag 2.
 
-Articulation coordinates are tongue body position and height, tip position and constriction, dorsum constriction, jaw opening, lip aperture and protrusion, nasal and lateral apertures, pharyngeal constriction, secondary location and depth, primary location and depth, and release opening. Expression carries intensity, emphasis, movement, effort, breathiness and irregularity. Both arrays have range [−1, 1]. Tag 0 means zero literal payload. Tag 1 covers ±8 normalized speech units, tag 2 ±48 semitones and tag 3 ±1 coarse irregular rate. Irregular rate is the clipped source semitone value relative to 100 Hz minus 6, divided by 18. It maps to the target reference minus 4 semitones plus four times the control.
+With bit 14 clear, articulation coordinates are tongue body position and height, tip position and constriction, dorsum constriction, jaw opening, lip aperture and protrusion, nasal and lateral apertures, pharyngeal constriction, secondary location and depth, primary location and depth, and release opening. Expression carries intensity, emphasis, movement, effort, breathiness and irregularity. Both arrays have range [−1, 1]. Tag 0 means zero literal payload. Tag 1 covers ±8 normalized speech units, tag 2 ±48 semitones and tag 3 ±1 coarse irregular rate. Irregular rate is the clipped source semitone value relative to 100 Hz minus 6, divided by 18. It maps to the target reference minus 4 semitones plus four times the control.
+
+## Reduced tube coordinates
+
+The default analyzer sets bit 14 on active open-tract hops. The payload size, quantization, pitch tags and replay framing stay the same.
+
+| Coordinates | Interpretation with bit 14 set |
+| --- | --- |
+| q0–q8 | Signed activations of the first nine longitudinal cosine modes of log area. The fixed basis and per-mode limits are in `articulation.hpp`. |
+| q9 | Periodic drive confidence, −1 on unvoiced hops |
+| q10 | Turbulent drive, −1 for none and +1 at maximum |
+| q11 | Relative respiratory drive in 24 dB units below +1, with additional attenuation of weak sounds |
+| q12–q15 | Atlas secondary depth, primary location, primary depth and release opening |
+
+The renderer uses the primary location for jet injection and releases. The other three atlas values remain available to event analysis. A deferred closure keeps its masked neutral payload. Inactive hops and seals use the previous synthesis path for decay and closure handling. Replay selects the path from the packets, independently of the analysis command line.
 
 ## Nested integer quantization
 

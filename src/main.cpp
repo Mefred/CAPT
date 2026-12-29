@@ -19,7 +19,7 @@ Options:
   --atlas FILE   --profile FILE   --mode fidelity|balanced|strong
   --seed N       --sing           --tail-ms 0..1000    --trace PRIVATE.csv
   --decoder greedy|fixed|partial|diverse  --lag 0..3
-  --no-adapt --no-refine --reference --discrete --no-primitives --no-dynamics
+  --classic --no-adapt --no-refine --reference --discrete --no-primitives --no-dynamics
   --no-micro --no-residuals --glottal-noise --formants --pure-primitives
 )";
 struct Options {
@@ -67,6 +67,8 @@ struct Options {
                 cfg.delay = std::stoi(next());
             else if (s == "--sing")
                 cfg.singing = true;
+            else if (s == "--classic")
+                cfg.classic = true;
             else if (s == "--no-adapt")
                 cfg.adapt = false;
             else if (s == "--reference")

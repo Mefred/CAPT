@@ -63,7 +63,8 @@ enum Event : unsigned {
     Vowel = 1024,
     Quiet = 2048,
     Unknown = 4096,
-    Deferred = 8192
+    Deferred = 8192,
+    Tube = 16384
 };
 enum Tag { Unvoiced, Speech, Melody, Irregular };
 enum Mode { Fidelity, Balanced, Strong };

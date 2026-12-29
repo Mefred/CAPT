@@ -1,4 +1,5 @@
 #pragma once
+#include "articulation.hpp"
 #include "atlas.hpp"
 #include "observe.hpp"
 namespace capt {
@@ -7,6 +8,7 @@ struct Config {
     bool reference = false, singing = false, adapt = true, refine = true, defer = true, diverse = true,
          continuous = true;
     int width = beam, delay = lag;
+    bool classic = false;
 };
 struct Step {
     unsigned id = 0, flags = Quiet, place = 0, regime = 0;
@@ -191,6 +193,7 @@ class Analyzer {
     const Atlas &a;
     Config cfg;
     Observer observer;
+    Articulation articulation;
     std::array<Path, beam> paths{};
     std::array<Path, cap> work{};
     std::array<Observation, lag + 1> obs{};
@@ -556,6 +559,8 @@ class Analyzer {
                 previous = c.q;
             }
         }
+        if (cfg.continuous && !cfg.classic)
+            articulation.refine(c, observer, obs, t, cfg.singing, cfg.adapt);
         if (c.flags & Quiet)
             quietCount = std::min(8, quietCount + 1);
         else
@@ -625,6 +630,7 @@ class Analyzer {
         residuals = {};
         quietCount = 0;
         observer = {};
+        articulation = {};
         paths = {};
         obs = {};
         pending = 0;

@@ -1,4 +1,5 @@
 #pragma once
+#include "articulation.hpp"
 #include "packet.hpp"
 #include "profile.hpp"
 namespace capt {
@@ -116,6 +117,194 @@ class Renderer {
         }
     }
 
+    // Radiated glottal source. Integrate the closure impulse with a
+    // fractional delay, so the return phase need not coincide with a sample.
+    struct Carrier {
+        float returnFlow = 0, remainder = 0, air = 0, periodic = 0, jet = 0;
+        float dc = 0, a = 0, b = 0, c = 0, d = 0;
+        float power = .08f, scale = 0, low = 0;
+        float tick(float step, float phase, float noise, float pulse, float breath, bool pure) {
+            float impulse = remainder;
+            remainder = 0;
+            if (phase + step >= 1) {
+                float fraction = (1 - phase) / step;
+                impulse += (1 - fraction) / step;
+                remainder = fraction / step;
+            }
+            returnFlow += .021f * (1 - impulse - returnFlow);
+            air += .065f * (noise - air);
+            float cycle = pure ? pulse : .78f * returnFlow + .26f * pulse;
+            return periodic * cycle + (1 - periodic + breath * .8f) * 5 * air;
+        }
+        float outlet(float v) {
+            dc += .008f * (v - dc);
+            // Fourth-order low-pass at 5.7 kHz, unity gain at DC.
+            float x = .0086087f * (v - dc);
+            float y = x + a;
+            a = 2 * x + .90259839f * y + b;
+            b = x - .229158f * y;
+            float z = y + c;
+            c = 2 * y + 1.16580798f * z + d;
+            d = y - .58759668f * z;
+            return z;
+        }
+    } carrier;
+    bool tube = false;
+    int silent = 0;
+    // Local calibration entries use atlas coordinates. Convert only the
+    // area's relative change within each place to the new shape basis.
+    std::array<Vec<maxOral>, 17> adjustments{};
+    void calibrate() {
+        Vec<17> count{};
+        for (auto &group : p.groups) {
+            for (auto &e : group.entries) {
+                Q adjusted{};
+                for (int i = 0; i < 16; i++)
+                    adjusted[i] = clip(e.q[i] + e.residual[i]);
+                auto a = geometry(e.q, group.flags, p.tract);
+                auto b = geometry(adjusted, group.flags, p.tract);
+                for (int i = 0; i < p.tract.n; i++)
+                    adjustments[group.place][i] += clip(logf(b.area[i] / a.area[i]), -.35f, .35f);
+                count[group.place]++;
+            }
+        }
+        for (int i = 0; i < 17; i++)
+            for (float &v : adjustments[i])
+                v = expf(.32f * v / std::max(1.f, count[i]));
+    }
+
+    Block articulate(const Control &control, float f, int valid) {
+        Block out{};
+        bool active = control.flags & Tube, sounding = active && (control.flags & Voice);
+        silent = active ? 0 : std::min(10, silent + 1);
+        if (control.gap || silent == 10) {
+            carrier = {};
+            guide = Guide(p.tract);
+            filter = {};
+            turbulence = {};
+            if (!control.gap && (control.flags & Seal)) {
+                for (int i = 0; i < valid; i++)
+                    pressure.update(.00018f, 0, 0);
+            } else {
+                pressure = {};
+                sealed = 0;
+            }
+            remaining = 0;
+            phase = freq = 0;
+            cross = 1;
+            current = old = pending = nullptr;
+            return out;
+        }
+        if (!freq || (sounding && carrier.periodic < .01f))
+            freq = f;
+        if (!sounding)
+            f = freq;
+        pending = sounding ? choose(control, f, bases[0]) : nullptr;
+        if (sounding && !pending && control.regime != 1) {
+            auto modal = control;
+            modal.regime = 1;
+            pending = choose(modal, f, bases[0]);
+        }
+        nextBase = 0;
+        if (!current && sounding && carrier.periodic < .01f)
+            current = pending;
+        float periodic = sounding ? .82f + .18f * control.q[9] : 0;
+        float turbulenceGain = active ? .5f * (1 + control.q[10]) : 0;
+        float emphasis = .15f * (p.effort - .7f) * control.e[0];
+        float gain = active ? .65f * p.gain * expf(2.76f * (control.q[11] - 1) + emphasis) : 0;
+        float alpha = opt.dynamics ? clip(.0075f / p.tau, .35f, 1) : 1;
+        if (active)
+            for (int j = 0; j < 16; j++)
+                posture[j] += alpha * (control.q[j] - posture[j]);
+        Shape target = oral.shape(posture, control.flags, p.tract), intermediate = shape;
+        if (active && opt.residuals)
+            for (int i = 0; i < p.tract.n; i++)
+                target.area[i] = clip(target.area[i] * adjustments[control.place][i], .035f, 12);
+        if (!opt.scattering)
+            filter.configure(posture);
+        if (control.flags & Seal)
+            sealed = (control.flags & Deferred)
+                         ? p.tract.n - 1
+                         : int(roundf(clip((1 + control.q[13]) * .5f * p.tract.n, 1, p.tract.n - 1)));
+        else if (!(control.flags & Release))
+            sealed = 0;
+        int releaseAt = (control.flags & Release) ? position(control.offset) : -1;
+        Jet jetFilter(clip(.835f + .04f * (posture[13] - .6f), .78f, .87f));
+        float power = 0;
+        for (int i = 0; i < valid; i++) {
+            float t = (i + 1.f) / valid;
+            float w = t * t * (3 - 2 * t);
+            for (int j = 0; j < ports; j++)
+                intermediate.area[j] = std::lerp(shape.area[j], target.area[j], w);
+            guide.configure(intermediate);
+            if (i == releaseAt) {
+                sealed = 0;
+                releases++;
+                burst =
+                    opt.primitives && p.bursts[control.place].size ? &p.bursts[control.place] : nullptr;
+                remaining = burst ? burst->size : 192;
+                burstIndex = 0;
+                burstGain = .05f + .2f * sqrtf(pressure.vent() / 900);
+            }
+            float loc = std::lerp(shape.constriction, target.constriction, w);
+            if (releaseAt >= 0 && i >= releaseAt)
+                loc = clip((1 + control.q[13]) * .5f * p.tract.n, 1, p.tract.n - 1);
+            pressure.update(active || sealed ? .00018f : 0, sealed ? 0 : intermediate.area[int(loc)],
+                            intermediate.area[maxOral] + intermediate.area[maxOral + nasal]);
+            float fundamental = clip(std::lerp(freq, f, t) * (1 + jitter), p.low, p.high);
+            int band = 0;
+            while (band < 8 && harmonics[band] * fundamental > 21600)
+                band++;
+            auto sample = [&](const Pulse *v) { return (v ? v : &bases[0])->sample(phase, band); };
+            float cycle = std::lerp(sample(old), sample(current), cross);
+            float step = fundamental / rate;
+            carrier.periodic += .009f * (periodic - carrier.periodic);
+            carrier.jet += .018f * (turbulenceGain - carrier.jet);
+            float source =
+                carrier.tick(step, phase, rng.noise(), cycle, p.breath * 1.25f, opt.pure && current);
+            cross = std::min(1.f, cross + step);
+            phase += step;
+            if (phase >= 1) {
+                phase -= 1;
+                wrap(control.tag == Irregular);
+            }
+            float jet = 1.1f * carrier.jet * turbulence.step(rng.noise(), jetFilter);
+            if (!active)
+                jet = 0;
+            float external = 0;
+            if (remaining > 0) {
+                if (burst)
+                    external = burstGain * burst->samples[burstIndex];
+                else
+                    jet += burstGain * expf(-burstIndex / 70.f) * rng.noise();
+                burstIndex++;
+                remaining--;
+            }
+            carrier.low += .26f * (source - carrier.low);
+            source = active ? (.22f * source + .78f * carrier.low) * (1 + shimmer) : 0;
+            if (opt.scattering) {
+                guide.tick(source, sealed, jet, opt.distributed ? loc : 1);
+                out[i] = carrier.outlet(guide.last + external);
+            } else
+                out[i] = filter.tick(sealed ? 0 : source + jet) + external;
+            power += sq(out[i]);
+        }
+        carrier.power += .21f * (power / valid - carrier.power);
+        // One gain ramp per hop, with a 10 ms power memory. A floor
+        // prevents a silent tract from causing unbounded attack gain.
+        float scale = gain / sqrtf(.002f + carrier.power);
+        for (int i = 0; i < valid; i++) {
+            recover = std::min(1.f, recover + 1.f / (2 * H));
+            float amp = std::lerp(carrier.scale, scale, (i + 1.f) / valid);
+            out[i] = tanhf(out[i] * amp * recover);
+            check(std::isfinite(out[i]), "nonfinite acoustic output");
+        }
+        carrier.scale = scale;
+        shape = target;
+        freq = f;
+        return out;
+    }
+
   public:
     unsigned releases = 0, rangeClamps = 0;
     Renderer(const Profile &target, unsigned seed = 1, RenderOptions options = {})
@@ -123,6 +312,8 @@ class Renderer {
           bases{analytical(p.oq), analytical(p.oq - .11f), analytical(std::min(.95f, p.oq + .14f))},
           shape(geometry({}, 0, p.tract)) {
         check(seed, "zero seed");
+        if (opt.residuals)
+            calibrate();
         guide.configure(shape);
     }
     float energy() const { return guide.energy(); }
@@ -163,6 +354,10 @@ class Renderer {
         float f = clip(hz(pitch), p.low, p.high);
         if (voiced && f != hz(pitch))
             rangeClamps++;
+        if (!(inactive || (c.flags & Seal)))
+            tube = c.flags & Tube;
+        if (tube)
+            return articulate(c, f, valid);
         if (!freq)
             freq = f;
         float conservative = c.u >= .65f ? .68f : 1;

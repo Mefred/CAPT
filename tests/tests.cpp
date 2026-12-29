@@ -85,13 +85,97 @@ void wire() {
     r.render(encode(reset), Fidelity);
     r.render(encode(a), Fidelity);
 }
-void replay_properties() {
+void tube_controls() {
+    for (unsigned f : {unsigned(Tube), unsigned(Tube | Seal), unsigned(Tube | Quiet),
+                       unsigned(Tube | Unknown), unsigned(32768 | Vowel)}) {
+        Control c;
+        c.flags = f;
+        rejects([&] { encode(c); });
+    }
+    for (int n : {19, 23, 24, 30}) {
+        Anatomy anatomy{n};
+        Q q;
+        for (float sign : {-1.f, 1.f}) {
+            q.fill(sign);
+            auto s = oral.shape(q, Nose | Side, anatomy);
+            for (int i = 0; i < n; ++i)
+                REQUIRE(s.area[i] >= .035f && s.area[i] <= 12);
+        }
+    }
+
+    // The relative pitch control survives weak hops and recovers after
+    // an octave error. The speaker's absolute Hz never enter this field.
+    for (float hz : {90.f, 135.f, 220.f, 310.f}) {
+        Articulation state;
+        Observer source;
+        for (int i = 0; i < 600; i++)
+            source.low[i] = .2f * sinf(2 * pi * hz * i / 12000);
+        auto end = source.low.data() + 600;
+        REQUIRE(std::abs(state.period(end).f / hz - 1) < .015f);
+        Control c;
+        c.flags = Vowel;
+        state.track(c, end, 0, -6, true);
+        REQUIRE(c.tag == Speech && std::abs(c.pitch) < .001f);
+        state.fundamental = 2 * hz;
+        state.track(c, end, 0, -6, true);
+        REQUIRE(std::abs(state.fundamental / hz - 1) < .015f);
+        source.low = {};
+        state.track(c, end, 0, -6, true);
+        REQUIRE(c.tag == Speech);
+        for (int i = 0; i < 4; i++)
+            state.track(c, end, 0, -6, true);
+        REQUIRE(c.tag == Unvoiced && !(c.flags & Voice));
+    }
+    // A full-scale reference must not pin softer syllables to maximum.
+    Observer input;
+    Articulation state;
+    std::array<Observation, lag + 1> obs{};
+    Control vowel;
+    vowel.flags = Vowel;
+    auto level = [&](float amplitude) {
+        for (int k = 0; k < 16; k++) {
+            Block x;
+            for (int i = 0; i < H; ++i)
+                x[i] = amplitude * sinf(2 * pi * 200 * (k * H + i) / rate);
+            for (int i = lag; i; i--)
+                obs[i] = obs[i - 1];
+            obs[0] = input.push(x);
+        }
+        state.refine(vowel, input, obs, lag, false, true);
+        REQUIRE((vowel.flags & Tube) && vowel.tag == Speech);
+        return vowel.q[11];
+    };
+    float loud = level(.4f), soft = level(.04f);
+    REQUIRE(loud - soft > .75f && loud - soft < .9f);
+    Profile target;
+    Renderer renderer(target);
+    auto packet = encode(vowel);
+    for (int i = 0; i < 20; ++i)
+        renderer.render(packet, Fidelity);
+    REQUIRE(renderer.energy() > 0);
+    Control gap;
+    gap.flags = Unknown;
+    gap.gap = true;
+    REQUIRE(renderer.render(encode(gap), Fidelity) == Block{});
+    REQUIRE(renderer.energy() == 0);
+    Control event;
+    event.flags = Release | Tube;
+    event.place = 4;
+    event.offset = 4;
+    rejects([&] { renderer.render(encode(event), Fidelity, 30); });
+    renderer.render(encode(event), Fidelity, 31);
+    REQUIRE(renderer.releases == 1);
+    rejects([&] { renderer.render(encode(event), Fidelity); });
+}
+void replay_properties(bool tube) {
     Profile p;
     Renderer r1(p, 42), r2(p, 42);
     Random rng{732};
     for (int j = 0; j < 800; j++) {
         Control c;
         c.flags = Vowel | Voice;
+        if (tube)
+            c.flags |= Tube;
         c.place = 2;
         c.regime = 1;
         c.tag = Melody;
@@ -500,7 +584,9 @@ void observations() {
 }
 int main() try {
     wire();
-    replay_properties();
+    tube_controls();
+    replay_properties(false);
+    replay_properties(true);
     search();
     callback_contract();
     clock_contract();

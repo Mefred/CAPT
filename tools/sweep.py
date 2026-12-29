@@ -37,6 +37,7 @@ def run(args):
         ("partial", ["--decoder", "partial"]),
         ("screen", ["--no-refine"]),
         ("no_adapt", ["--no-adapt"]),
+        ("classic", ["--classic"]),
         ("discrete", ["--discrete"]),
         ("dense", ["--reference"]),
     ]:
@@ -54,7 +55,10 @@ def run(args):
             reference = row
         report[kind]["event_and_place_agreement_with_diverse"] = float(
             np.mean(
-                (row["flags"] == reference["flags"])
+                (
+                    (row["flags"].astype(int) & 0x3FFF)
+                    == (reference["flags"].astype(int) & 0x3FFF)
+                )
                 & (row["place"] == reference["place"])
             )
         )

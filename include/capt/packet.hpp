@@ -39,8 +39,9 @@ inline int position(unsigned k) {
 }
 inline void validate(const Control &c) {
     unsigned f = c.flags;
-    check(f && f < 16384 && (c.place <= 16 || c.place == 31) && c.regime < 8 && c.tag < 4,
+    check((f & ~Tube) && f < 32768 && (c.place <= 16 || c.place == 31) && c.regime < 8 && c.tag < 4,
           "invalid production");
+    check(!(f & Tube) || !(f & Seal), "seal has no tube controls");
     check(!(f & (Unknown | Quiet)) || ((f == Unknown || f == Quiet) && c.place == 0 && c.regime == 0),
           "invalid inactive state");
     check(!(f & Seal) || !(f & (Release | Fric)), "sealed release or turbulence");
