@@ -1,0 +1,32 @@
+{
+  "night": {
+    "title": "The night was calm and snowy.",
+    "speaker": "BDL",
+    "previous_sha256": "6a9cb8dbb1fc9b4822f9bda68d7269a00156f108f3e384c4b4d6f1eed82f1d29"
+  },
+  "question": {
+    "title": "Will we ever forget it?",
+    "speaker": "BDL",
+    "previous_sha256": "58dc7368bb5460845c4a12d3a9f962d750612069eb6f35d634ecdbadc345604d"
+  },
+  "evening": {
+    "title": "For the twentieth time that evening the two men shook hands.",
+    "speaker": "AWB",
+    "previous_sha256": "47fbf13f5ff33d49d4e65b697e87865db1712e07bb88ec65bd0601f60d181424"
+  },
+  "sleep": {
+    "title": "You must sleep, he urged.",
+    "speaker": "BDL",
+    "previous_sha256": "37e4078d0f037f896ea2950d16d207bce9796cc99aafc5bdabdbf2b449683110"
+  },
+  "ice": {
+    "title": "It was edged with ice.",
+    "speaker": "BDL",
+    "previous_sha256": "3a4a28813f502fdd62cea3d233e4c543cfe8bdbe7cb30a78a67e8ee4bde5f160"
+  },
+  "dig": {
+    "title": "Get down and dig in.",
+    "speaker": "BDL",
+    "previous_sha256": "d72506249590fcc0d2442c31bd47e9f18d40c7bf24ed1d3068db53971f909fbf"
+  }
+}

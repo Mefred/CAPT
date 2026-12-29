@@ -14,13 +14,8 @@ from evaluate import voiced
 from scipy.io import wavfile
 
 SAMPLES = ROOT / "examples/listening"
-CASES = ("night", "question", "evening")
-# The immediately preceding release is a frozen reference, including on --write.
-PREVIOUS_SHA256 = {
-    "night": "a10d7180d9d463ef27886ed08823d423173ccee5a4c97b532eb4c016ca3e5b5c",
-    "question": "04ac782655cb3a1480d8ef5174694c00cdee93ef111bb4e8465a573fd0995189",
-    "evening": "12b529d0ff519b583deb78c767b6d4db3729893b7caf726da103c8daa1c42871",
-}
+SENTENCES = json.loads((SAMPLES / "sentences.json").read_text(encoding="utf-8"))
+CASES = tuple(SENTENCES)
 MODES = {
     "balanced": "transformation.wav",
     "fidelity": "transformation-fidelity.wav",
@@ -61,9 +56,9 @@ def check(case):
     classic = pcm(case / "classic.wav")
     if (
         hashlib.sha256((case / "previous.wav").read_bytes()).hexdigest()
-        != PREVIOUS_SHA256[case.name]
+        != SENTENCES[case.name]["previous_sha256"]
     ):
-        raise ValueError(f"Changed 6931cbc reference in {case.name}")
+        raise ValueError(f"Changed 928a23e reference in {case.name}")
     if any(len(x) != len(source) for x in [previous, classic, *results]):
         raise ValueError(f"Changed source duration in {case.name}")
     if len({x.tobytes() for x in [source, target, *results]}) != 2 + len(results):

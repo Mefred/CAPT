@@ -9,11 +9,7 @@ from array import array
 from pathlib import Path
 
 SAMPLES = Path(__file__).resolve().parents[1] / "examples/listening"
-PROMPTS = {
-    "night": "The night was calm and snowy.",
-    "question": "Will we ever forget it?",
-    "evening": "For the twentieth time that evening the two men shook hands.",
-}
+PROMPTS = json.loads((SAMPLES / "sentences.json").read_text(encoding="utf-8"))
 FILES = {
     "previous": "previous",
     "balanced": "transformation",
@@ -57,8 +53,8 @@ def pack(name):
     for track in tracks.values():
         track["gain"] = level / track["rms"]
     return {
-        "title": PROMPTS[name],
-        "speaker": "AWB" if name == "evening" else "BDL",
+        "title": PROMPTS[name]["title"],
+        "speaker": PROMPTS[name]["speaker"],
         "tracks": tracks,
     }
 

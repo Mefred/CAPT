@@ -37,7 +37,11 @@ def check(page):
     page.click("#blind")
     assert page.evaluate("!blind && key()") == pairing[1]
     page.set_viewport_size({"width": 375, "height": 850})
+    assert page.evaluate("clips.length === 6")
     page.click("#prev")
+    assert page.locator("#title").inner_text() == "Get down and dig in."
+    for _ in range(3):
+        page.click("#prev")
     page.select_option("#mode", "strong")
     page.click("#wave")
     assert page.evaluate("document.documentElement.scrollWidth === 375 && offset > 1")
@@ -56,6 +60,9 @@ def check(page):
         page.wait_for_function("playing && voice.node.buffer.length > 0")
         assert page.evaluate("key()") == expected
     page.click("#next")
+    assert page.evaluate("sentence === 3 && playing")
+    for _ in range(3):
+        page.click("#next")
     page.select_option("#mode", "fidelity")
     page.click("#loop")
     page.wait_for_function("!playing && offset === 0")

@@ -6,21 +6,22 @@ CAPT converts mono speech into a timed stream of articulatory gestures, pitch an
 
 ## Listen to real speech
 
-**Hear the revision.** These level-matched clips play the previous Balanced output first, then the current output. Both use the same source, target training recordings, seed and atlas.
+These clips compare [the previous release](https://github.com/Mefred/CAPT/commit/928a23e) with the current engine in Balanced mode. Both use the same training recordings, atlas and seed. All comparison files are level matched.
 
-[The night was calm and snowy](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/before-after.wav) · [Will we ever forget it](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/before-after.wav) · [For the twentieth time](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/before-after.wav)
+| Sentence | Previous → current | Target → original → current |
+| --- | --- | --- |
+| The night was calm and snowy. | [Compare](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/before-after.wav) | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/listen.wav) |
+| Will we ever forget it? | [Compare](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/before-after.wav) | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/listen.wav) |
+| For the twentieth time that evening the two men shook hands. | [Compare](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/before-after.wav) | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/listen.wav) |
+| You must sleep, he urged. | [Compare](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/sleep/before-after.wav) | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/sleep/listen.wav) |
+| It was edged with ice. | [Compare](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/before-after.wav) | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/listen.wav) |
+| Get down and dig in. | [Compare](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/before-after.wav) | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/listen.wav) |
 
-Run `make player` and open `build/CAPT-listener.html` in a browser for an offline comparison. Press **A** and **B** to switch versions mid-word, **1** for the original and **2** for the target. **Blind test** shuffles the versions and hides their labels until you reveal them.
-
-For the original voices, each comparison below plays **target → original → current CAPT transformation** with matched levels.
-
-- [The night was calm and snowy.](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/listen.wav)
-- [Will we ever forget it.](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/listen.wav)
-- [For the twentieth time that evening the two men shook hands.](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/listen.wav)
+For an offline comparison, download the **CAPT-listener** artifact from a successful [CAPT checks run](https://github.com/Mefred/CAPT/actions/workflows/test.yml) or run `make player` locally. Open `CAPT-listener.html` in a browser. Press **A** and **B** to switch versions mid-word, **1** for the original and **2** for the target. **Blind test** shuffles the versions and hides their labels until you reveal them.
 
 [Individual WAVs, all three modes, source licenses and reproduction steps](examples/listening/README.md)
 
-The new profile fits vowel balance and consonant noise from the target's training audio. Across the three examples, the average difference in octave levels from the target fell from 3.08 to 2.14 dB. Average STOI, a speech clarity estimate, slipped from 0.735 to 0.724. These [measurements](docs/results.md#speech-comparisons) cannot establish naturalness or speaker resemblance.
+The new engine limits gain on quiet lead-ins and adjusts output level over a pitch period. Across six clips, average short-time level error fell from 1.65 to 1.21 dB. Average STOI, a speech clarity estimate, rose from 0.747 to 0.756. Five clips improved. “Get down and dig in” fell from 0.707 to 0.672. The [measurements](docs/results.md#speech-comparisons) cannot establish naturalness or speaker resemblance.
 
 ## First run
 
@@ -60,7 +61,7 @@ build/capt inspect strong.capt > controls.csv
 
 Replay only needs the packet file, the same target and renderer settings. The stream header fixes the seed and mode. With the same build, hardware and floating-point environment, `convert` and separate `analyze` plus `render` produce byte-identical WAVs. The renderer has no input for source audio, source anatomy, residuals or source phase. File transport is ordered. Corrupt framing, gaps, extra packets and inconsistent releases are rejected. This is a versioned experimental format. See [the wire contract](docs/format.md).
 
-**Privacy** — A [six-speaker test](docs/results.md#recorded-speech) identified the original speaker on 60% of Strong outputs and 67% on a second set of recordings. Chance was 16.7%. The three modes reduce control precision. Even Strong preserves timing, event classes and linguistic content. Neither packet projection nor replay proves that a person cannot be identified. Keep recordings, profiles, packets, control CSVs and private traces access-controlled. The target profile may contain identifiable fragments. The application performs no network operations.
+**Privacy** — A [six-speaker test](docs/results.md#recorded-speech) identified the original speaker on 58.3% of Strong outputs and 63.7% on a second set of recordings. Chance was 16.7%. The three modes reduce control precision. Even Strong preserves timing, event classes and linguistic content. Neither packet projection nor replay proves that a person cannot be identified. Keep recordings, profiles, packets, control CSVs and private traces access-controlled. The target profile may contain identifiable fragments. The application performs no network operations.
 
 ### Guided enrollment
 

@@ -1,20 +1,23 @@
 # Listen to CAPT
 
-**Before and after** · [Night](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/before-after.wav) · [Question](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/before-after.wav) · [Evening](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/before-after.wav)
+**Before and after** · [Night](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/before-after.wav) · [Question](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/before-after.wav) · [Evening](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/before-after.wav) · [Sleep](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/sleep/before-after.wav) · [Ice](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/before-after.wav) · [Dig](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/before-after.wav)
 
-These pairs play the Balanced output from [6931cbc](https://github.com/Mefred/CAPT/commit/6931cbc) first, pause for half a second, then play the new Balanced output. Each folder includes `previous.wav`, an unchanged copy of the earlier output. The same source, target training set, atlas and seed were used for both. The new version fits additional timbre controls. The original atlas-only conversion at `8a82873` is available as `classic.wav`.
+Each pair plays the Balanced version at [928a23e](https://github.com/Mefred/CAPT/commit/928a23e) first, pauses for half a second, then plays the current version. Both use the same source, target, atlas and seed. `previous.wav` is the earlier output. For the first three sentences it is copied from the previous release. For the last three it was rendered with the previous executable. `classic.wav` uses the atlas-only path. The [sentence list](sentences.json) records the source speakers and earlier WAV hashes.
 
-Two source speakers, one target speaker and three English sentences. **Play a comparison** to hear the target speaker, the original speaker and the Balanced transformation, in that order. Each excerpt has one constant gain adjustment to match RMS levels, with half a second of silence between excerpts. Start at a low volume. The individual files retain their original levels.
+Two source speakers read six sentences. The target is a third person. Night, Question and Evening informed development. Sleep, Ice and Dig were converted after choosing the new settings. All six target readings are excluded from enrollment. Each **Listen** file plays the target speaker, the original speaker and the Balanced transformation in that order. Each excerpt uses a constant gain to match RMS levels, with half a second of silence between excerpts. Start at a low volume. Individual recordings retain their original levels.
 
-| Sentence | Play a comparison | Individual recordings | Raw CAPT outputs |
+| Sentence | Comparison | Human recordings | CAPT outputs |
 | --- | --- | --- | --- |
 | The night was calm and snowy. | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/listen.wav) | [Target](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/target.wav) · [Original](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/original.wav) | [Balanced](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/transformation.wav) · [Fidelity](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/transformation-fidelity.wav) · [Strong](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/transformation-strong.wav) |
-| Will we ever forget it. | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/listen.wav) | [Target](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/target.wav) · [Original](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/original.wav) | [Balanced](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/transformation.wav) · [Fidelity](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/transformation-fidelity.wav) · [Strong](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/transformation-strong.wav) |
+| Will we ever forget it? | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/listen.wav) | [Target](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/target.wav) · [Original](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/original.wav) | [Balanced](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/transformation.wav) · [Fidelity](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/transformation-fidelity.wav) · [Strong](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/transformation-strong.wav) |
 | For the twentieth time that evening the two men shook hands. | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/listen.wav) | [Target](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/target.wav) · [Original](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/original.wav) | [Balanced](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/transformation.wav) · [Fidelity](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/transformation-fidelity.wav) · [Strong](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/transformation-strong.wav) |
+| You must sleep, he urged. | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/sleep/listen.wav) | [Target](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/sleep/target.wav) · [Original](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/sleep/original.wav) | [Balanced](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/sleep/transformation.wav) · [Fidelity](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/sleep/transformation-fidelity.wav) · [Strong](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/sleep/transformation-strong.wav) |
+| It was edged with ice. | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/listen.wav) | [Target](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/target.wav) · [Original](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/original.wav) | [Balanced](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/transformation.wav) · [Fidelity](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/transformation-fidelity.wav) · [Strong](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/transformation-strong.wav) |
+| Get down and dig in. | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/listen.wav) | [Target](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/target.wav) · [Original](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/original.wav) | [Balanced](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/transformation.wav) · [Fidelity](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/transformation-fidelity.wav) · [Strong](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/transformation-strong.wav) |
 
 ## Offline player
 
-From the repository root, run `make player` or `python3 tools/player.py` with Python 3.10 or later. Open `build/CAPT-listener.html` in a browser. The file contains the audio and credits and works without a network connection.
+Download the **CAPT-listener** artifact from a successful [CAPT checks run](https://github.com/Mefred/CAPT/actions/workflows/test.yml) and unzip it. To build it locally from the repository root, run `make player` or `python3 tools/player.py` with Python 3.10 or later. Open `CAPT-listener.html` in a browser. A local build places it under `build/`. The file contains the audio and credits and works without a network connection.
 
 Press Space to play or pause. Use **A** and **B** to switch between the previous Balanced version and the current mode. Choose Balanced, Fidelity or Strong from the menu. Press **1** for the original voice or **2** for the target. Switching to or from the target restarts playback because it has its own timing. Use the waveform to seek and **Loop** to repeat the sentence.
 
@@ -37,17 +40,23 @@ CAPT used a 32,768-node atlas, seed 73, speech pitch mapping and the default thr
 
 | Sentence | Original duration | Target | Original | Balanced | Fidelity | Strong |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Night | 1.625 s | 157.7 | 136.2 | 170.8 | 172.1 | 170.4 |
-| Question | 1.295 s | 180.0 | 128.4 | 167.5 | 165.7 | 167.6 |
-| Evening | 3.500 s | 169.7 | 127.1 | 158.3 | 156.4 | 157.1 |
+| Night | 1.625 s | 157.7 | 136.2 | 169.8 | 171.6 | 169.7 |
+| Question | 1.295 s | 180.0 | 128.4 | 167.4 | 166.3 | 167.7 |
+| Evening | 3.500 s | 169.7 | 127.1 | 156.3 | 157.1 | 155.8 |
+| Sleep | 1.735 s | 164.3 | 121.1 | 161.8 | 167.1 | 155.6 |
+| Ice | 1.495 s | 158.2 | 127.5 | 158.7 | 160.1 | 157.4 |
+| Dig | 1.485 s | 165.5 | 118.7 | 152.2 | 152.4 | 152.5 |
 
-The Balanced median for Evening moved from 150.6 to 158.3 Hz. CAPT's observer measured this table. Median pitch gives only one aspect of a voice.
+CAPT’s observer measured the pitch table. Median pitch gives only one aspect of a voice.
 
 | Sentence | Previous STOI | Current Balanced STOI | Previous voicing agreement | Current voicing agreement |
 | --- | ---: | ---: | ---: | ---: |
-| Night | 0.719 | 0.727 | 95.7% | 95.1% |
-| Question | 0.721 | 0.699 | 94.4% | 94.6% |
-| Evening | 0.765 | 0.747 | 89.6% | 90.2% |
+| Night | 0.727 | 0.737 | 95.1% | 93.2% |
+| Question | 0.699 | 0.723 | 94.6% | 95.2% |
+| Evening | 0.747 | 0.780 | 90.2% | 89.7% |
+| Sleep | 0.780 | 0.794 | 95.6% | 97.5% |
+| Ice | 0.823 | 0.828 | 89.5% | 90.4% |
+| Dig | 0.707 | 0.672 | 87.2% | 89.1% |
 
 These comparisons use the source recording as the time reference. Praat independently measured whether the source and output were voiced at the same times. STOI measures how closely the short-time speech envelopes track each other. The [full results](../../docs/results.md) include target spectral balance, additional sentences and source identification. Naturalness and anonymity remain unproven.
 
@@ -67,13 +76,16 @@ For the [speech metrics](../../docs/results.md#speech-comparisons), install `pys
 
 ## Recording credits and permissions
 
-**Sources** — CMU ARCTIC, John Kominek and Alan W. Black, Carnegie Mellon University, copyright 2003. The [CMU notice and disclaimer](CMU-LICENSE.txt) apply. These are modified copies. The 16 kHz recordings were resampled to 48 kHz with SciPy polyphase resampling and rounded to PCM16. Night and Question use the complete BDL clips. Evening uses the interval from 0.30 to 3.80 seconds of AWB, excluding surrounding room noise. The transformation files are CAPT resyntheses. The comparisons combine the recordings and outputs as described above.
+**Sources** — CMU ARCTIC, John Kominek and Alan W. Black, Carnegie Mellon University, copyright 2003. The [CMU notice and disclaimer](CMU-LICENSE.txt) apply. These are modified copies. The 16 kHz recordings were resampled to 48 kHz with SciPy polyphase resampling and rounded to PCM16. Night, Question, Sleep, Ice and Dig use the complete BDL clips. Evening uses the interval from 0.30 to 3.80 seconds of AWB, excluding surrounding room noise. The transformation files are CAPT resyntheses. The comparisons combine the recordings and outputs as described above.
 
 | Folder | Speaker and prompt | Recording source |
 | --- | --- | --- |
 | Night | BDL a0473 | `bdl-a0473.wav` in the [BDL archive](https://huggingface.co/datasets/MikhailT/cmu-arctic/blob/b88ad416e092c4dfdffc6071f4b8e2d057a160f9/data/bdl-00000-of-00001-0c683a89629915f1.parquet) |
 | Question | BDL a0005 | `bdl-a0005.wav` in the same archive |
 | Evening | AWB a0003 | [CMU US AWB ARCTIC recording](https://github.com/NearLinHere/voxforge_cmu_us_awb_arctic/blob/3e7ed33cb1cfdc2cabe45b3139e599cdfab7f25f/wav/arctic_a0003.wav) |
+| Sleep | BDL a0100 | `bdl-a0100.wav` in the same BDL archive |
+| Ice | BDL a0193 | `bdl-a0193.wav` in the same BDL archive |
+| Dig | BDL a0346 | `bdl-a0346.wav` in the same BDL archive |
 
 **Target and enrollment** — [Rhasspy voice dataset, Kathleen](https://github.com/rhasspy/dataset-voice-kathleen/tree/c51cb971036a127359b43c621f26ca5081eab13e), released under [CC0 1.0](CC0-1.0.txt). The 48 kHz recordings were downmixed by averaging the two channels and rounding to PCM16. The original file names in the dataset's `data/` directory are listed below.
 
@@ -82,6 +94,9 @@ For the [speech metrics](../../docs/results.md#speech-comparisons), install `pys
 | Night target | `arctic_a0473_1592704836.wav` | The night was calm and snowy. |
 | Question target | `arctic_a0005_1592748459.wav` | Will we ever forget it. |
 | Evening target | `arctic_a0003_1592748500.wav` | For the twentieth time that evening the two men shook hands. |
+| Sleep target | `arctic_a0100_1592746234.wav` | You must sleep, he urged. |
+| Ice target | `arctic_a0193_1592712891.wav` | It was edged with ice. |
+| Dig target | `arctic_a0346_1592709005.wav` | Get down and dig in. |
 | Training | `arctic_a0329_1592709348.wav` | Ah, indeed. |
 | Training | `arctic_a0102_1592746203.wav` | He will follow us soon. |
 | Training | `arctic_a0098_1592746254.wav` | Shall I carry you. |

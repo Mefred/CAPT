@@ -24,18 +24,20 @@ def score(source, result):
     return float(stoi(x, y, FS, extended=False))
 
 
-def sentences(archive):
+def sentences(archive, start_id, count, previous=None):
     # Optional external check. The target is fitted from the same four
     # recordings as in listening.py. No reference performance is provided.
     import pyarrow.parquet as pq
 
-    prompts = [f"bdl-a{i:04d}.wav" for i in range(201, 221)]
+    prompts = [f"bdl-a{i:04d}.wav" for i in range(start_id, start_id + count)]
     table = pq.read_table(
         archive, columns=["file", "audio"], filters=[("file", "in", prompts)]
     )
     by_name = {row["file"]: row["audio"]["bytes"] for row in table.to_pylist()}
     if len(table) != len(prompts) or set(by_name) != set(prompts):
-        raise ValueError("expected each BDL prompt a0201 through a0220 exactly once")
+        raise ValueError(
+            f"expected each BDL prompt from {prompts[0]} to {prompts[-1]} exactly once"
+        )
     clips = []
     bounds = {}
     start = 0
@@ -59,10 +61,14 @@ def sentences(archive):
         profile = d / "target.voice"
         compile_profile(SAMPLES / "enrollment.json", profile, 1.0)
         wavfile.write(d / "source.wav", FS, source)
-        for key, args in [("classic", ["--classic"]), ("balanced", [])]:
+        binary = ROOT / "build/capt"
+        runs = [("classic", binary, ["--classic"]), ("balanced", binary, [])]
+        if previous:
+            runs.append(("previous", previous.resolve(), []))
+        for key, executable, args in runs:
             subprocess.run(
                 [
-                    ROOT / "build/capt",
+                    executable,
                     "convert",
                     d / "source.wav",
                     d / "out.wav",
@@ -112,7 +118,11 @@ def smoke():
                 ],
                 check=True,
             )
-            value = score(pcm(source), pcm(output))
+            x, y = pcm(source), pcm(output)
+            value = score(x, y)
+            _, attack = level_errors(x, y)
+            if not attack <= 5.0:
+                raise ValueError(f"{case} excessive onset error ({attack:.2f} dB)")
             if not value >= 0.60:
                 raise ValueError(f"{case} starter atlas STOI regression ({value:.3f})")
             rows[case] = {"balanced": value}
@@ -157,6 +167,24 @@ def target_balance(files):
     return {"centers_hz": OCTAVES, **summarize(rows)}
 
 
+def level_errors(x, y):
+    """Mean absolute level error in active windows and the first 50 ms of speech."""
+
+    def levels(pcm):
+        power = np.square(pcm.astype(float))
+        windows = np.lib.stride_tricks.sliding_window_view(power, FS // 50)[
+            :: FS // 200
+        ]
+        return 10 * np.log10(np.maximum(windows.mean(axis=1) / power.mean(), 1e-8))
+
+    a, b = levels(x), levels(y)
+    active = a >= a.max() - 30
+    # Seven overlapping 20 ms windows at 5 ms spacing span 50 ms.
+    start = int(np.argmax(active))
+    error = np.abs(a - b)
+    return float(error[active].mean()), float(error[start : start + 7].mean())
+
+
 def pitch_comparison(source, result):
     from parselmouth import Sound
 
@@ -183,6 +211,11 @@ def main():
         "--bdl", type=Path, help="local BDL Parquet file, requires pyarrow"
     )
     parser.add_argument(
+        "--previous-binary",
+        type=Path,
+        help="also convert BDL with a trusted earlier CAPT executable",
+    )
+    parser.add_argument(
         "--smoke", action="store_true", help="reconvert examples with the starter atlas"
     )
     parser.add_argument(
@@ -191,13 +224,22 @@ def main():
         help="independent pitch check, requires praat-parselmouth and make demo",
     )
     args = parser.parse_args()
+    if args.previous_binary and not args.bdl:
+        parser.error("--previous-binary requires --bdl")
     files = {"classic": "classic.wav", "previous": "previous.wav", **MODES}
     results = {}
+    levels, attacks = {}, {}
     for case in CASES:
         root = SAMPLES / case
         x = pcm(root / "original.wav")
-        results[case] = {k: score(x, pcm(root / f)) for k, f in files.items()}
+        results[case], levels[case], attacks[case] = {}, {}, {}
+        for key, name in files.items():
+            y = pcm(root / name)
+            results[case][key] = score(x, y)
+            levels[case][key], attacks[case][key] = level_errors(x, y)
     report = {"metric": "STOI", "examples": summarize(results)}
+    report["active_level_mae_db"] = summarize(levels)
+    report["onset_level_mae_db"] = summarize(attacks)
     report["target_octave_mae_db"] = target_balance(files)
     if args.praat:
         report["praat"] = {}
@@ -214,7 +256,10 @@ def main():
     if args.smoke:
         report["starter"] = summarize(smoke())
     if args.bdl:
-        report["bdl"] = summarize(sentences(args.bdl))
+        report["bdl"] = summarize(sentences(args.bdl, 201, 20, args.previous_binary))
+        report["bdl_additional"] = summarize(
+            sentences(args.bdl, 401, 40, args.previous_binary)
+        )
     print(json.dumps(report, indent=2, allow_nan=False))
 
 

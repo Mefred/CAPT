@@ -1,55 +1,65 @@
 # Verification report
 
-The [latest measurements](timbre-measurements.json) use engine `48750e3` and the preceding release at `6931cbc`. The [previous speech measurements](speech-measurements.json) and [earlier measurements](measurements.json) remain available. Tests ran on x86-64 Linux with GCC 14.2.
+The [latest measurements](clarity-measurements.json) compare engine `c85caa6` with `928a23e`. Tests ran on x86-64 Linux with GCC 14.2. Earlier reports cover [timbre](timbre-measurements.json), [speech](speech-measurements.json) and [initial evaluation](measurements.json).
 
 ## Speech comparisons
 
-[Play the level-matched comparisons](../examples/listening/README.md). Each pair plays the previous Balanced output first and the current Balanced output second. Both use the same four target training recordings, seed 73 and full atlas. The current build also estimates the target's vowel balance and fricative characteristics from the training recordings. The target readings of the example sentences are excluded from fitting.
+[Play the level-matched recordings](../examples/listening/README.md). Each pair plays the previous Balanced output first. Both versions use the same target profile fitted to four separate recordings, seed 73 and full atlas. None of the six target readings entered enrollment. The first three prompts informed development. The last three were converted after the engine settings were chosen.
 
-| Material | Previous STOI | New STOI | Previous target error, dB | New target error, dB |
-| --- | ---: | ---: | ---: | ---: |
-| Night | 0.719 | 0.727 | 3.49 | 2.68 |
-| Question | 0.721 | 0.699 | 2.47 | 1.77 |
-| Evening | 0.765 | 0.747 | 3.29 | 1.98 |
-| Mean | 0.735 | 0.724 | 3.08 | 2.14 |
+| Sentence | Previous STOI | Current STOI | Previous onset error, dB | Current onset error, dB | Previous target error, dB | Current target error, dB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Night | 0.727 | 0.737 | 6.35 | 2.13 | 2.68 | 2.32 |
+| Question | 0.699 | 0.723 | 17.42 | 1.71 | 1.77 | 1.21 |
+| Evening | 0.747 | 0.780 | 2.01 | 1.04 | 1.98 | 2.05 |
+| Sleep | 0.780 | 0.794 | 4.95 | 0.87 | 1.86 | 2.15 |
+| Ice | 0.823 | 0.828 | 1.24 | 1.14 | 2.21 | 2.16 |
+| Dig | 0.707 | 0.672 | 10.64 | 1.43 | 5.23 | 4.37 |
+| Mean | 0.747 | 0.756 | 7.10 | 1.39 | 2.62 | 2.38 |
 
-The new output comes closer to the target's long-term frequency balance in all three examples. The error is the average absolute difference in relative octave levels across seven frequency bands. It ignores timing and word identity. A smaller error alone cannot establish that the result sounds like the target speaker.
+The biggest change is at the start of “Will we ever forget it?” A brief pitch detection before the word could lower the level reference enough to amplify the next sound. The analyzer now waits for sustained quiet voicing and lowers the reference gradually. The renderer smooths voiced gain using a target pitch period. Onset error decreased on all six clips. Across all active windows the mean absolute level error fell from 1.65 to 1.21 dB. Both errors use file-relative levels, so turning an entire file up or down cannot improve the result.
 
-STOI compares short-term speech envelopes against the original source recording. A target voice with different pitch or timbre can score lower. The score fell on Question and Evening. On 20 additional BDL prompts, mean STOI fell from 0.722 to 0.714. For context, the older atlas-only engine (`--classic`) scored 0.356 on the three examples and 0.336 on the additional prompts. The [trial guide](experiments.md#continuous-speech-trial) gives the method and limitations. These development measurements cannot determine naturalness or the fraction of words a person understands.
+Target error is the average absolute difference in relative level across seven octave bands. It increased on Evening and Sleep. This comparison ignores timing and cannot establish speaker resemblance. STOI estimates how closely short-time speech envelopes follow the source. Mean STOI rose from 0.724 to 0.747 on the three development clips. On the three new clips it fell from 0.770 to 0.765, driven by Dig. On Dig the pitch correlation with the source also fell from 0.563 to 0.476 on jointly voiced frames. These scores do not measure the words understood by a listener or how natural a voice sounds.
 
-Praat pitch correlations on jointly voiced frames changed from 0.741 to 0.760 for Night, 0.889 to 0.892 for Question and 0.875 to 0.886 for Evening. The sets of jointly voiced frames differ. This analysis covers the 70–400 Hz range.
+### Continuous recordings
+
+Each row uses one continuous stream from BDL, with 350 ms inserted after each sentence. Both versions convert the entire stream independently. Scores exclude added silence. The [trial guide](experiments.md#continuous-speech-trial) gives the procedure.
+
+| BDL prompts | Previous STOI | Current STOI | Sentences with higher STOI |
+| --- | ---: | ---: | ---: |
+| a0201–a0220, development | 0.714 | 0.725 | 19 of 20 |
+| a0401–a0440, additional | 0.687 | 0.703 | 40 of 40 |
+
+The additional 40 prompts were set aside before choosing the settings. All are from the same speaker as five published examples. Adaptation carries over between sentences in each stream. These are paired recordings from one speaker with shared history, so the counts do not represent independent listener judgments or evidence for other speakers.
 
 ## Recorded speech
 
-The [digit trial](experiments.md#spoken-digit-trial) uses six speakers from the Free Spoken Digit Dataset. Each split contains 300 training and 300 test recordings. A digit classifier is fit with all speakers and then with the test speaker excluded. A separate classifier attempts to identify the original speaker in a closed set of six. All conditions use independently fit classifiers. Conversion uses the generic target and full atlas.
+The [spoken digit trial](experiments.md#spoken-digit-trial) covers the same six speakers in both splits. Each split has 300 training and 300 test recordings. The classifiers use the generic target and full atlas. Digit recognition is evaluated with the test speaker included in training and then excluded. The identification test asks which of six speakers produced the input. All classifiers are refitted separately per condition. See [the previous results](timbre-measurements.json) for baseline values.
 
 ### Repeated split
 
-Train on indices 10–14 and test on 45–49. This split informed development.
+Train on indices 10–14 and test on 45–49.
 
 | Condition | Digit accuracy, seen speaker | Digit accuracy, held-out speaker | Source identification | Verification EER |
 | --- | ---: | ---: | ---: | ---: |
 | Original speech | 95.3% | 76.0% | 87.0% | 8.7% |
-| Previous Fidelity | 90.7% | 70.7% | 68.3% | 18.0% |
-| Current Fidelity | 89.7% | 70.0% | 71.0% | 16.4% |
-| Previous Balanced | 91.7% | 69.3% | 69.7% | 17.3% |
-| Current Balanced | 90.7% | 70.3% | 69.0% | 16.3% |
-| Previous Strong | 90.3% | 73.7% | 65.7% | 18.7% |
-| Current Strong | 91.0% | 71.3% | 60.0% | 23.0% |
+| Previous Balanced | 90.7% | 70.3% | 69.0% | 16.3% |
+| Current Balanced | 88.3% | 65.3% | 73.7% | 16.1% |
+| Previous Strong | 91.0% | 71.3% | 60.0% | 23.0% |
+| Current Strong | 90.0% | 67.0% | 58.3% | 23.0% |
 
 ### Additional split
 
-Train on indices 30–34 and test on 20–24. Both releases were evaluated after the current code changes. These recordings are disjoint from the repeated split and the 0–9 development split. The same six people are present.
+Train on indices 30–34 and test on 20–24.
 
 | Condition | Digit accuracy, seen speaker | Digit accuracy, held-out speaker | Source identification | Verification EER |
 | --- | ---: | ---: | ---: | ---: |
 | Original speech | 96.3% | 76.3% | 87.3% | 8.0% |
-| Previous Balanced | 85.7% | 61.0% | 73.0% | 14.3% |
-| Current Balanced | 87.7% | 59.7% | 73.3% | 14.0% |
-| Previous Strong | 85.7% | 63.3% | 67.7% | 19.6% |
-| Current Strong | 83.3% | 60.7% | 67.0% | 21.3% |
+| Previous Balanced | 87.7% | 59.7% | 73.3% | 14.0% |
+| Current Balanced | 86.0% | 56.0% | 77.3% | 14.0% |
+| Previous Strong | 83.3% | 60.7% | 67.0% | 21.3% |
+| Current Strong | 84.0% | 57.0% | 63.7% | 20.0% |
 
-**Source identity remains recoverable.** Strong now uses seven levels per retained spatial coordinate, down from fifteen. On the repeated split the classifier identified the speaker on 180 of 300 clips, down from 197. On the additional split it identified 201, down from 203. Random guessing would average 50. These results give little evidence of a dependable privacy gain, and held-out digit accuracy decreased in Strong on both splits. Timing, recording channel, articulation and prosody can all carry identity. Sessions are unknown and the corpus is small. Do not rely on any mode for anonymity.
+**Do not rely on any mode for anonymity.** Strong identification fell from 180 to 175 correct predictions on the repeated split and from 201 to 191 on the additional split. Random guessing would average 50. Balanced identification increased on both splits. Held-out digit accuracy fell for both modes on both splits. These tradeoffs make the clarity gains on longer sentences an unreliable guide to recognition on short, telephone-band digits. Recording channel, articulation and timing can all carry speaker information. Sessions are unknown.
 
 ## Earlier engine results
 

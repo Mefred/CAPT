@@ -1,0 +1,870 @@
+{
+  "engine": "c85caa6",
+  "baseline": "928a23e",
+  "speech_trial": {
+    "metric": "STOI",
+    "examples": {
+      "utterances": {
+        "night": {
+          "classic": 0.4450827980263292,
+          "previous": 0.7270881343889789,
+          "balanced": 0.7374778867302229,
+          "fidelity": 0.728263709075909,
+          "strong": 0.6920938894056015
+        },
+        "question": {
+          "classic": 0.2176401457491611,
+          "previous": 0.6988223503453636,
+          "balanced": 0.7233992940985615,
+          "fidelity": 0.7176077481870218,
+          "strong": 0.6282170267786404
+        },
+        "evening": {
+          "classic": 0.40629408416508866,
+          "previous": 0.747200197174818,
+          "balanced": 0.7804588115604252,
+          "fidelity": 0.7788573190789543,
+          "strong": 0.7358887278926989
+        },
+        "sleep": {
+          "classic": 0.5398451040067508,
+          "previous": 0.7799877766057232,
+          "balanced": 0.7939693670043582,
+          "fidelity": 0.7881529098817064,
+          "strong": 0.7383638478880555
+        },
+        "ice": {
+          "classic": 0.4051325012602637,
+          "previous": 0.8232070223045852,
+          "balanced": 0.8279100837794117,
+          "fidelity": 0.8285349398635966,
+          "strong": 0.7805999602235991
+        },
+        "dig": {
+          "classic": 0.27840122414007035,
+          "previous": 0.7070435485928638,
+          "balanced": 0.6722841793232274,
+          "fidelity": 0.6614928215093281,
+          "strong": 0.626991716374551
+        }
+      },
+      "mean": {
+        "classic": 0.3820659762246106,
+        "previous": 0.7472248382353888,
+        "balanced": 0.7559166037493678,
+        "fidelity": 0.7504849079327526,
+        "strong": 0.7003591947605243
+      }
+    },
+    "active_level_mae_db": {
+      "utterances": {
+        "night": {
+          "classic": 4.485030188106795,
+          "previous": 1.518119736603132,
+          "balanced": 1.2416043288327676,
+          "fidelity": 1.2974771914801542,
+          "strong": 1.2855049803571976
+        },
+        "question": {
+          "classic": 6.35624966352074,
+          "previous": 1.9412633042897685,
+          "balanced": 1.0875691155036071,
+          "fidelity": 1.1318852780031037,
+          "strong": 1.1378028730884113
+        },
+        "evening": {
+          "classic": 5.780669089837846,
+          "previous": 2.308282093398812,
+          "balanced": 1.4375274653894297,
+          "fidelity": 1.4722462294538072,
+          "strong": 1.5035412221574742
+        },
+        "sleep": {
+          "classic": 5.440732942047605,
+          "previous": 1.5908135304122655,
+          "balanced": 1.3423007386021704,
+          "fidelity": 1.3262135929979502,
+          "strong": 1.430831122457645
+        },
+        "ice": {
+          "classic": 6.148106159576601,
+          "previous": 1.019538942278109,
+          "balanced": 1.2828096550554402,
+          "fidelity": 1.3096355368174806,
+          "strong": 1.3299525390848286
+        },
+        "dig": {
+          "classic": 6.323286264910799,
+          "previous": 1.5302029818314942,
+          "balanced": 0.8808939887079993,
+          "fidelity": 0.8727628125092622,
+          "strong": 0.9439895993130484
+        }
+      },
+      "mean": {
+        "classic": 5.755679051333398,
+        "previous": 1.6513700981355968,
+        "balanced": 1.2121175486819025,
+        "fidelity": 1.2350367735436263,
+        "strong": 1.2719370560764343
+      }
+    },
+    "target_octave_mae_db": {
+      "centers_hz": [
+        125,
+        250,
+        500,
+        1000,
+        2000,
+        4000,
+        8000
+      ],
+      "utterances": {
+        "night": {
+          "classic": 3.9619159096032175,
+          "previous": 2.676471762963069,
+          "balanced": 2.3155935300022605,
+          "fidelity": 2.2800918567733057,
+          "strong": 2.551155406937962
+        },
+        "question": {
+          "classic": 4.300569333042354,
+          "previous": 1.7665670196432812,
+          "balanced": 1.2100960262718985,
+          "fidelity": 1.2580436261839285,
+          "strong": 1.83789145246416
+        },
+        "evening": {
+          "classic": 3.4247101481102677,
+          "previous": 1.9831879210610917,
+          "balanced": 2.046648268680323,
+          "fidelity": 2.1234338184726753,
+          "strong": 2.076969201346341
+        },
+        "sleep": {
+          "classic": 4.184504349028342,
+          "previous": 1.8625131808715487,
+          "balanced": 2.149366634588531,
+          "fidelity": 2.081759186088712,
+          "strong": 2.0964868298810826
+        },
+        "ice": {
+          "classic": 2.37427244994378,
+          "previous": 2.2106846613636706,
+          "balanced": 2.160019433242538,
+          "fidelity": 2.118746393182538,
+          "strong": 1.9774993625687143
+        },
+        "dig": {
+          "classic": 4.2590321657373025,
+          "previous": 5.225633616128819,
+          "balanced": 4.370901288266327,
+          "fidelity": 4.362537928171728,
+          "strong": 3.8640831026222706
+        }
+      },
+      "mean": {
+        "classic": 3.7508340592442106,
+        "previous": 2.6208430270052467,
+        "balanced": 2.3754375301753132,
+        "fidelity": 2.3707688014788144,
+        "strong": 2.400680892636755
+      }
+    },
+    "praat": {
+      "night": {
+        "classic": {
+          "voicing_agreement": 0.8183254344391785,
+          "joint_voiced_frames": 323,
+          "pitch_hz_correlation": 0.8294377519140549
+        },
+        "previous": {
+          "voicing_agreement": 0.9510268562401264,
+          "joint_voiced_frames": 426,
+          "pitch_hz_correlation": 0.7598705476284481
+        },
+        "balanced": {
+          "voicing_agreement": 0.9320695102685624,
+          "joint_voiced_frames": 414,
+          "pitch_hz_correlation": 0.7799034340150937
+        },
+        "fidelity": {
+          "voicing_agreement": 0.9462875197472354,
+          "joint_voiced_frames": 419,
+          "pitch_hz_correlation": 0.7636536481410494
+        },
+        "strong": {
+          "voicing_agreement": 0.957345971563981,
+          "joint_voiced_frames": 427,
+          "pitch_hz_correlation": 0.7602655200101347
+        }
+      },
+      "question": {
+        "classic": {
+          "voicing_agreement": 0.7345309381237525,
+          "joint_voiced_frames": 248,
+          "pitch_hz_correlation": 0.8327262295385197
+        },
+        "previous": {
+          "voicing_agreement": 0.9461077844311377,
+          "joint_voiced_frames": 370,
+          "pitch_hz_correlation": 0.8918583301156577
+        },
+        "balanced": {
+          "voicing_agreement": 0.9520958083832335,
+          "joint_voiced_frames": 370,
+          "pitch_hz_correlation": 0.8930792254852794
+        },
+        "fidelity": {
+          "voicing_agreement": 0.9560878243512974,
+          "joint_voiced_frames": 371,
+          "pitch_hz_correlation": 0.9032711113183689
+        },
+        "strong": {
+          "voicing_agreement": 0.9441117764471058,
+          "joint_voiced_frames": 370,
+          "pitch_hz_correlation": 0.8760323595079417
+        }
+      },
+      "evening": {
+        "classic": {
+          "voicing_agreement": 0.8770788141720897,
+          "joint_voiced_frames": 660,
+          "pitch_hz_correlation": 0.7485608018810884
+        },
+        "previous": {
+          "voicing_agreement": 0.9023861171366594,
+          "joint_voiced_frames": 765,
+          "pitch_hz_correlation": 0.8856049720190878
+        },
+        "balanced": {
+          "voicing_agreement": 0.8966015907447578,
+          "joint_voiced_frames": 767,
+          "pitch_hz_correlation": 0.8974223998312701
+        },
+        "fidelity": {
+          "voicing_agreement": 0.9067245119305857,
+          "joint_voiced_frames": 770,
+          "pitch_hz_correlation": 0.904646070603086
+        },
+        "strong": {
+          "voicing_agreement": 0.9096167751265365,
+          "joint_voiced_frames": 771,
+          "pitch_hz_correlation": 0.8895108551109616
+        }
+      },
+      "sleep": {
+        "classic": {
+          "voicing_agreement": 0.8774002954209749,
+          "joint_voiced_frames": 305,
+          "pitch_hz_correlation": 0.8994815543190079
+        },
+        "previous": {
+          "voicing_agreement": 0.9556868537666174,
+          "joint_voiced_frames": 368,
+          "pitch_hz_correlation": 0.8085198480466701
+        },
+        "balanced": {
+          "voicing_agreement": 0.9748892171344166,
+          "joint_voiced_frames": 368,
+          "pitch_hz_correlation": 0.7976169411804286
+        },
+        "fidelity": {
+          "voicing_agreement": 0.9793205317577548,
+          "joint_voiced_frames": 371,
+          "pitch_hz_correlation": 0.7804842496345201
+        },
+        "strong": {
+          "voicing_agreement": 0.9719350073855244,
+          "joint_voiced_frames": 368,
+          "pitch_hz_correlation": 0.7927212231925502
+        }
+      },
+      "ice": {
+        "classic": {
+          "voicing_agreement": 0.6867469879518072,
+          "joint_voiced_frames": 118,
+          "pitch_hz_correlation": 0.7504014827737233
+        },
+        "previous": {
+          "voicing_agreement": 0.8950086058519794,
+          "joint_voiced_frames": 273,
+          "pitch_hz_correlation": 0.21327353606293367
+        },
+        "balanced": {
+          "voicing_agreement": 0.9036144578313253,
+          "joint_voiced_frames": 272,
+          "pitch_hz_correlation": 0.22219247517211982
+        },
+        "fidelity": {
+          "voicing_agreement": 0.9070567986230637,
+          "joint_voiced_frames": 273,
+          "pitch_hz_correlation": 0.12296870323135081
+        },
+        "strong": {
+          "voicing_agreement": 0.9036144578313253,
+          "joint_voiced_frames": 271,
+          "pitch_hz_correlation": 0.18561983261805642
+        }
+      },
+      "dig": {
+        "classic": {
+          "voicing_agreement": 0.7019064124783362,
+          "joint_voiced_frames": 285,
+          "pitch_hz_correlation": 0.5248610986422452
+        },
+        "previous": {
+          "voicing_agreement": 0.8717504332755632,
+          "joint_voiced_frames": 405,
+          "pitch_hz_correlation": 0.5628041096294629
+        },
+        "balanced": {
+          "voicing_agreement": 0.8908145580589255,
+          "joint_voiced_frames": 398,
+          "pitch_hz_correlation": 0.47634807928364875
+        },
+        "fidelity": {
+          "voicing_agreement": 0.8925476603119584,
+          "joint_voiced_frames": 398,
+          "pitch_hz_correlation": 0.47167486688404614
+        },
+        "strong": {
+          "voicing_agreement": 0.8994800693240901,
+          "joint_voiced_frames": 398,
+          "pitch_hz_correlation": 0.4661244120981345
+        }
+      },
+      "trajectory": {
+        "voicing_agreement": 0.962536023054755,
+        "joint_voiced_frames": 229,
+        "pitch_hz_correlation": 0.9058677325832428
+      },
+      "held": {
+        "voicing_agreement": 0.9715099715099715,
+        "joint_voiced_frames": 258,
+        "pitch_hz_correlation": 0.355947573169189
+      }
+    },
+    "starter": {
+      "utterances": {
+        "night": {
+          "balanced": 0.7353019246705703
+        },
+        "question": {
+          "balanced": 0.727112710890727
+        },
+        "evening": {
+          "balanced": 0.7831116282947634
+        },
+        "sleep": {
+          "balanced": 0.7915540310385663
+        },
+        "ice": {
+          "balanced": 0.8297309500485146
+        },
+        "dig": {
+          "balanced": 0.6737367034670693
+        }
+      },
+      "mean": {
+        "balanced": 0.7567579914017016
+      }
+    },
+    "bdl": {
+      "utterances": {
+        "bdl-a0201.wav": {
+          "classic": 0.3763142373324697,
+          "balanced": 0.7556104454675783,
+          "previous": 0.7570568657652403
+        },
+        "bdl-a0202.wav": {
+          "classic": 0.317705243956712,
+          "balanced": 0.7384482366367286,
+          "previous": 0.7326046326329568
+        },
+        "bdl-a0203.wav": {
+          "classic": 0.32590963333907175,
+          "balanced": 0.6542838639976306,
+          "previous": 0.6412376507373613
+        },
+        "bdl-a0204.wav": {
+          "classic": 0.33528620171859813,
+          "balanced": 0.7116103745548445,
+          "previous": 0.7039033116553476
+        },
+        "bdl-a0205.wav": {
+          "classic": 0.18981242442561788,
+          "balanced": 0.5818263983403044,
+          "previous": 0.5637649702235931
+        },
+        "bdl-a0206.wav": {
+          "classic": 0.3761872818477536,
+          "balanced": 0.7351945972802556,
+          "previous": 0.714862988015378
+        },
+        "bdl-a0207.wav": {
+          "classic": 0.38970128699678347,
+          "balanced": 0.8064755008666363,
+          "previous": 0.7955489205713268
+        },
+        "bdl-a0208.wav": {
+          "classic": 0.39464499108212164,
+          "balanced": 0.7783800237067838,
+          "previous": 0.755216283431744
+        },
+        "bdl-a0209.wav": {
+          "classic": 0.27834637325326916,
+          "balanced": 0.7232211948072286,
+          "previous": 0.7139020535089428
+        },
+        "bdl-a0210.wav": {
+          "classic": 0.2913362149008257,
+          "balanced": 0.704815381888974,
+          "previous": 0.6892290852689409
+        },
+        "bdl-a0211.wav": {
+          "classic": 0.34467964358334774,
+          "balanced": 0.7410299426940655,
+          "previous": 0.7322186248000662
+        },
+        "bdl-a0212.wav": {
+          "classic": 0.40584634117458845,
+          "balanced": 0.7524411092349301,
+          "previous": 0.7397581711317633
+        },
+        "bdl-a0213.wav": {
+          "classic": 0.40649272084249277,
+          "balanced": 0.7627582753407262,
+          "previous": 0.7495177850333913
+        },
+        "bdl-a0214.wav": {
+          "classic": 0.3158735124514429,
+          "balanced": 0.7563098400200771,
+          "previous": 0.7395375459300237
+        },
+        "bdl-a0215.wav": {
+          "classic": 0.33290913863156724,
+          "balanced": 0.7021374329447838,
+          "previous": 0.6971953217183681
+        },
+        "bdl-a0216.wav": {
+          "classic": 0.3687452947349672,
+          "balanced": 0.7109624158854633,
+          "previous": 0.7014907037887822
+        },
+        "bdl-a0217.wav": {
+          "classic": 0.31232672125101935,
+          "balanced": 0.7477942088028113,
+          "previous": 0.7372440764155584
+        },
+        "bdl-a0218.wav": {
+          "classic": 0.2600089059862255,
+          "balanced": 0.7056087781408994,
+          "previous": 0.6942785077856016
+        },
+        "bdl-a0219.wav": {
+          "classic": 0.3257234778027465,
+          "balanced": 0.7030597962210803,
+          "previous": 0.694932959925439
+        },
+        "bdl-a0220.wav": {
+          "classic": 0.3680597214899218,
+          "balanced": 0.7260374971311045,
+          "previous": 0.723402975955217
+        }
+      },
+      "mean": {
+        "classic": 0.3357954683400772,
+        "balanced": 0.7249002656981453,
+        "previous": 0.713845171714752
+      }
+    },
+    "bdl_additional": {
+      "utterances": {
+        "bdl-a0401.wav": {
+          "classic": 0.38894304299222954,
+          "balanced": 0.7482006178239348,
+          "previous": 0.7356893771710636
+        },
+        "bdl-a0402.wav": {
+          "classic": 0.3499221056230849,
+          "balanced": 0.6849140923468676,
+          "previous": 0.6734567205792229
+        },
+        "bdl-a0403.wav": {
+          "classic": 0.3571408123864281,
+          "balanced": 0.7172834273304834,
+          "previous": 0.6993291416016373
+        },
+        "bdl-a0404.wav": {
+          "classic": 0.31899410684067814,
+          "balanced": 0.6965985169230019,
+          "previous": 0.6942573583009051
+        },
+        "bdl-a0405.wav": {
+          "classic": 0.3398388383133964,
+          "balanced": 0.6868810697672446,
+          "previous": 0.6827798467388151
+        },
+        "bdl-a0406.wav": {
+          "classic": 0.3772272360401885,
+          "balanced": 0.757469424123668,
+          "previous": 0.7551765336110564
+        },
+        "bdl-a0407.wav": {
+          "classic": 0.3378685680471752,
+          "balanced": 0.7345020408691303,
+          "previous": 0.7295181658746469
+        },
+        "bdl-a0408.wav": {
+          "classic": 0.33506577435751234,
+          "balanced": 0.6872494966580401,
+          "previous": 0.6865249513000701
+        },
+        "bdl-a0409.wav": {
+          "classic": 0.23837495246399223,
+          "balanced": 0.6508744603011507,
+          "previous": 0.6209177159143603
+        },
+        "bdl-a0410.wav": {
+          "classic": 0.38525204987796635,
+          "balanced": 0.741661138112324,
+          "previous": 0.7237044554197706
+        },
+        "bdl-a0411.wav": {
+          "classic": 0.3708106383774423,
+          "balanced": 0.7188911685121977,
+          "previous": 0.7082718982752759
+        },
+        "bdl-a0412.wav": {
+          "classic": 0.3333486333709485,
+          "balanced": 0.6905781871948775,
+          "previous": 0.6788700016319164
+        },
+        "bdl-a0413.wav": {
+          "classic": 0.3621001244303062,
+          "balanced": 0.6901150074296111,
+          "previous": 0.6707216872692711
+        },
+        "bdl-a0414.wav": {
+          "classic": 0.2903493486685276,
+          "balanced": 0.6147440634824395,
+          "previous": 0.5985741060614053
+        },
+        "bdl-a0415.wav": {
+          "classic": 0.3736306911348991,
+          "balanced": 0.7261790106871432,
+          "previous": 0.7055494923242829
+        },
+        "bdl-a0416.wav": {
+          "classic": 0.3540617205815923,
+          "balanced": 0.6464827973488635,
+          "previous": 0.6238339018405383
+        },
+        "bdl-a0417.wav": {
+          "classic": 0.35159989804480024,
+          "balanced": 0.6707424729496047,
+          "previous": 0.6536825386034015
+        },
+        "bdl-a0418.wav": {
+          "classic": 0.3732504082359526,
+          "balanced": 0.6972804589050519,
+          "previous": 0.682183772970789
+        },
+        "bdl-a0419.wav": {
+          "classic": 0.36538758029881896,
+          "balanced": 0.6677951290301773,
+          "previous": 0.6566585440619717
+        },
+        "bdl-a0420.wav": {
+          "classic": 0.3070739734530801,
+          "balanced": 0.6589398450022814,
+          "previous": 0.6423775321975739
+        },
+        "bdl-a0421.wav": {
+          "classic": 0.2924855426665894,
+          "balanced": 0.7006527351422922,
+          "previous": 0.6827194739374414
+        },
+        "bdl-a0422.wav": {
+          "classic": 0.3285981351938315,
+          "balanced": 0.717647885239072,
+          "previous": 0.7002175534251389
+        },
+        "bdl-a0423.wav": {
+          "classic": 0.2843761211921261,
+          "balanced": 0.6774510929822557,
+          "previous": 0.6568432346942352
+        },
+        "bdl-a0424.wav": {
+          "classic": 0.3458671882700303,
+          "balanced": 0.721831142942865,
+          "previous": 0.7046915411139684
+        },
+        "bdl-a0425.wav": {
+          "classic": 0.38278168505695276,
+          "balanced": 0.6939344706132785,
+          "previous": 0.6857956904092358
+        },
+        "bdl-a0426.wav": {
+          "classic": 0.2714506093161856,
+          "balanced": 0.7364161893758614,
+          "previous": 0.7197889719337623
+        },
+        "bdl-a0427.wav": {
+          "classic": 0.34874262017569907,
+          "balanced": 0.7230410877551269,
+          "previous": 0.710435224495394
+        },
+        "bdl-a0428.wav": {
+          "classic": 0.3812995489612263,
+          "balanced": 0.7160211619175118,
+          "previous": 0.6914658347169106
+        },
+        "bdl-a0429.wav": {
+          "classic": 0.398923182363472,
+          "balanced": 0.7349896297326264,
+          "previous": 0.722222844432506
+        },
+        "bdl-a0430.wav": {
+          "classic": 0.32906323108875035,
+          "balanced": 0.7213972137803375,
+          "previous": 0.7059053040684751
+        },
+        "bdl-a0431.wav": {
+          "classic": 0.2520976840215326,
+          "balanced": 0.6974955218484654,
+          "previous": 0.6677291457970875
+        },
+        "bdl-a0432.wav": {
+          "classic": 0.30458916147840137,
+          "balanced": 0.6946544831232664,
+          "previous": 0.6719244822911623
+        },
+        "bdl-a0433.wav": {
+          "classic": 0.28850617401154893,
+          "balanced": 0.7162138192052828,
+          "previous": 0.7049678671837503
+        },
+        "bdl-a0434.wav": {
+          "classic": 0.4021996077121707,
+          "balanced": 0.7524026457051441,
+          "previous": 0.7358770451091832
+        },
+        "bdl-a0435.wav": {
+          "classic": 0.3017396248172905,
+          "balanced": 0.684261905495711,
+          "previous": 0.6635948774538313
+        },
+        "bdl-a0436.wav": {
+          "classic": 0.35916890178395167,
+          "balanced": 0.7082287258323594,
+          "previous": 0.6945056885002765
+        },
+        "bdl-a0437.wav": {
+          "classic": 0.3857167296651457,
+          "balanced": 0.7260399996626561,
+          "previous": 0.7116959646941549
+        },
+        "bdl-a0438.wav": {
+          "classic": 0.40045259086158,
+          "balanced": 0.7259899042526609,
+          "previous": 0.7043791405759894
+        },
+        "bdl-a0439.wav": {
+          "classic": 0.4068776425687214,
+          "balanced": 0.6914999866841823,
+          "previous": 0.6735449789555075
+        },
+        "bdl-a0440.wav": {
+          "classic": 0.4467970817610263,
+          "balanced": 0.6923556559836143,
+          "previous": 0.6631946906623687
+        }
+      },
+      "mean": {
+        "classic": 0.3455493391626313,
+        "balanced": 0.7029976920518166,
+        "previous": 0.6873394324049589
+      }
+    },
+    "onset_level_mae_db": {
+      "utterances": {
+        "night": {
+          "classic": 10.851081351319463,
+          "previous": 6.351613420818431,
+          "balanced": 2.1264862639891953,
+          "fidelity": 2.2457549998230193,
+          "strong": 2.2934389278297034
+        },
+        "question": {
+          "classic": 11.859981508767905,
+          "previous": 17.42178006015018,
+          "balanced": 1.7095075904856212,
+          "fidelity": 1.7178029603696185,
+          "strong": 1.2258571387985178
+        },
+        "evening": {
+          "classic": 3.294108996115878,
+          "previous": 2.008551185068326,
+          "balanced": 1.043770564293028,
+          "fidelity": 0.9808429137196785,
+          "strong": 0.9539784354370958
+        },
+        "sleep": {
+          "classic": 4.271997575666944,
+          "previous": 4.953391964338036,
+          "balanced": 0.869512953357341,
+          "fidelity": 1.0352041908699632,
+          "strong": 0.9333591529899552
+        },
+        "ice": {
+          "classic": 5.962042366790949,
+          "previous": 1.2407424005456502,
+          "balanced": 1.1368941036529057,
+          "fidelity": 1.3255671453658542,
+          "strong": 1.9843411347277857
+        },
+        "dig": {
+          "classic": 4.001465557028102,
+          "previous": 10.644318709721826,
+          "balanced": 1.434789097003188,
+          "fidelity": 1.4056560412013241,
+          "strong": 1.5994717084749854
+        }
+      },
+      "mean": {
+        "classic": 6.70677955928154,
+        "previous": 7.103399623440407,
+        "balanced": 1.386826762130213,
+        "fidelity": 1.451804708558243,
+        "strong": 1.498407749709674
+      }
+    }
+  },
+  "digit_trial": {
+    "speakers": 6,
+    "test_indices": [
+      45,
+      46,
+      47,
+      48,
+      49
+    ],
+    "train_indices": [
+      10,
+      11,
+      12,
+      13,
+      14
+    ],
+    "test_count": 300,
+    "train_count": 300,
+    "speaker_chance": 0.16666666666666666,
+    "input": {
+      "seen_speakers_digit_accuracy": 0.9533333333333334,
+      "held_out_per_speaker": [
+        0.54,
+        0.9,
+        0.72,
+        0.6,
+        0.9,
+        0.9
+      ],
+      "held_out_speaker_digit_accuracy": 0.76,
+      "speaker_identification": 0.87,
+      "speaker_eer": 0.08666666666666667
+    },
+    "balanced": {
+      "seen_speakers_digit_accuracy": 0.8833333333333333,
+      "held_out_per_speaker": [
+        0.62,
+        0.8,
+        0.58,
+        0.38,
+        0.82,
+        0.72
+      ],
+      "held_out_speaker_digit_accuracy": 0.6533333333333333,
+      "speaker_identification": 0.7366666666666667,
+      "speaker_eer": 0.16066666666666668
+    },
+    "strong": {
+      "seen_speakers_digit_accuracy": 0.9,
+      "held_out_per_speaker": [
+        0.56,
+        0.78,
+        0.68,
+        0.4,
+        0.82,
+        0.78
+      ],
+      "held_out_speaker_digit_accuracy": 0.67,
+      "speaker_identification": 0.5833333333333334,
+      "speaker_eer": 0.22999999999999998
+    }
+  },
+  "additional_split": {
+    "speakers": 6,
+    "test_indices": [
+      20,
+      21,
+      22,
+      23,
+      24
+    ],
+    "train_indices": [
+      30,
+      31,
+      32,
+      33,
+      34
+    ],
+    "test_count": 300,
+    "train_count": 300,
+    "speaker_chance": 0.16666666666666666,
+    "input": {
+      "seen_speakers_digit_accuracy": 0.9633333333333334,
+      "held_out_per_speaker": [
+        0.68,
+        0.88,
+        0.7,
+        0.7,
+        0.8,
+        0.82
+      ],
+      "held_out_speaker_digit_accuracy": 0.7633333333333333,
+      "speaker_identification": 0.8733333333333333,
+      "speaker_eer": 0.07999999999999999
+    },
+    "balanced": {
+      "seen_speakers_digit_accuracy": 0.86,
+      "held_out_per_speaker": [
+        0.5,
+        0.64,
+        0.44,
+        0.38,
+        0.72,
+        0.68
+      ],
+      "held_out_speaker_digit_accuracy": 0.56,
+      "speaker_identification": 0.7733333333333333,
+      "speaker_eer": 0.14
+    },
+    "strong": {
+      "seen_speakers_digit_accuracy": 0.84,
+      "held_out_per_speaker": [
+        0.48,
+        0.68,
+        0.4,
+        0.46,
+        0.72,
+        0.68
+      ],
+      "held_out_speaker_digit_accuracy": 0.57,
+      "speaker_identification": 0.6366666666666667,
+      "speaker_eer": 0.19999999999999998
+    }
+  },
+  "fsdd": "26eb9aaf76e81b692f806f9140c2d2777410d7a1"
+}
