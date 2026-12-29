@@ -18,7 +18,7 @@ For the original voices, each comparison below plays **target → original → c
 
 [Individual WAVs, all three modes, source licenses and reproduction steps](examples/listening/README.md)
 
-On [20 additional sentences](docs/results.md#speech-comparisons), average STOI increased from 0.336 to 0.722 with the revised Balanced engine. The test compares speech envelopes against the original recording. Naturalness and resemblance to the target still need listening tests.
+The new profile fits vowel balance and consonant noise from the target's training audio. Across the three examples, the average difference in octave levels from the target fell from 3.08 to 2.14 dB. Average STOI, a speech clarity estimate, slipped from 0.735 to 0.724. These [measurements](docs/results.md#speech-comparisons) cannot establish naturalness or speaker resemblance.
 
 ## First run
 
@@ -58,13 +58,13 @@ build/capt inspect strong.capt > controls.csv
 
 Replay only needs the packet file, the same target and renderer settings. The stream header fixes the seed and mode. With the same build, hardware and floating-point environment, `convert` and separate `analyze` plus `render` produce byte-identical WAVs. The renderer has no input for source audio, source anatomy, residuals or source phase. File transport is ordered. Corrupt framing, gaps, extra packets and inconsistent releases are rejected. This is a versioned experimental format. See [the wire contract](docs/format.md).
 
-**Privacy** — In a [six-speaker test](docs/results.md#recorded-speech), a simple classifier identified the original speaker in 65.7% of Strong outputs, up from 48.0% before the speech revision. Chance was 16.7%. The three modes reduce control precision. Even Strong preserves timing, event classes and linguistic content. Neither packet projection nor replay proves that a person cannot be identified. Keep recordings, profiles, packets, control CSVs and private traces access-controlled. The target profile may contain identifiable fragments. The application performs no network operations.
+**Privacy** — A [six-speaker test](docs/results.md#recorded-speech) identified the original speaker on 60% of Strong outputs and 67% on a second set of recordings. Chance was 16.7%. The three modes reduce control precision. Even Strong preserves timing, event classes and linguistic content. Neither packet projection nor replay proves that a person cannot be identified. Keep recordings, profiles, packets, control CSVs and private traces access-controlled. The target profile may contain identifiable fragments. The application performs no network operations.
 
 ### Guided enrollment
 
 1. Record clean, unclipped, authorized 48 kHz mono material across sessions. Include sustained vowels, stops, fricatives, nasal and lateral sounds, transitions, continuous phrases, effort levels and registers you expect to use.
 2. Use [the sample manifest](examples/enrollment.json) as a schema. Supply independent, manually checked sample boundaries and landmarks. Mark held-out recordings with `"split": "test"`. Set `authorized` to true only for material you are authorized to use.
-3. Run `OPENBLAS_NUM_THREADS=1 python3 tools/enroll.py manifest.json target.voice`. Review the reported counts. Zero accepted pulses means the analytical oscillator will supply voicing. See [calibration and experiments](docs/experiments.md) for the landmark inventory and fit.
+3. Run `OPENBLAS_NUM_THREADS=1 python3 tools/enroll.py manifest.json target.voice`. Review the reported counts. Zero accepted pulses means the analytical oscillator will supply voicing. Re-enroll to fit the new timbre controls. Existing version 3 profiles load with defaults. See [calibration and experiments](docs/experiments.md) for the landmark inventory and fit.
 
 ### Live audio
 

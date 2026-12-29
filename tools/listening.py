@@ -1,6 +1,7 @@
 """Regenerate or verify the licensed speech comparisons with the CAPT CLI."""
 
 import argparse
+import hashlib
 import json
 import subprocess
 import tempfile
@@ -14,6 +15,12 @@ from scipy.io import wavfile
 
 SAMPLES = ROOT / "examples/listening"
 CASES = ("night", "question", "evening")
+# The immediately preceding release is a frozen reference, including on --write.
+PREVIOUS_SHA256 = {
+    "night": "a10d7180d9d463ef27886ed08823d423173ccee5a4c97b532eb4c016ca3e5b5c",
+    "question": "04ac782655cb3a1480d8ef5174694c00cdee93ef111bb4e8465a573fd0995189",
+    "evening": "12b529d0ff519b583deb78c767b6d4db3729893b7caf726da103c8daa1c42871",
+}
 MODES = {
     "balanced": "transformation.wav",
     "fidelity": "transformation-fidelity.wav",
@@ -51,7 +58,13 @@ def check(case):
     source = pcm(case / "original.wav")
     results = [pcm(case / f) for f in MODES.values()]
     previous = pcm(case / "previous.wav")
-    if any(len(x) != len(source) for x in [previous, *results]):
+    classic = pcm(case / "classic.wav")
+    if (
+        hashlib.sha256((case / "previous.wav").read_bytes()).hexdigest()
+        != PREVIOUS_SHA256[case.name]
+    ):
+        raise ValueError(f"Changed 6931cbc reference in {case.name}")
+    if any(len(x) != len(source) for x in [previous, classic, *results]):
         raise ValueError(f"Changed source duration in {case.name}")
     if len({x.tobytes() for x in [source, target, *results]}) != 2 + len(results):
         raise ValueError(f"Duplicate recordings in {case.name}")
@@ -117,14 +130,14 @@ def generate(case, directory, profile, atlas, write):
             ]
         ),
     )
-    baseline = directory / "previous.wav"
+    baseline = directory / "classic.wav"
     capt("convert", original, baseline, *common, "--classic", "--profile", profile)
-    if baseline.read_bytes() != (case / "previous.wav").read_bytes():
+    if baseline.read_bytes() != (case / "classic.wav").read_bytes():
         raise ValueError(f"Classic output drifted for {case.name}")
     wavfile.write(
         directory / "before-after.wav",
         FS,
-        sequence([pcm(baseline), pcm(directory / MODES["balanced"])]),
+        sequence([pcm(case / "previous.wav"), pcm(directory / MODES["balanced"])]),
     )
     for name in [*MODES.values(), "listen.wav", "before-after.wav"]:
         result = (directory / name).read_bytes()

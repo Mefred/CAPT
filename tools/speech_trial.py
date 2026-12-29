@@ -2,6 +2,7 @@
 
 import argparse
 import io
+import itertools
 import json
 import subprocess
 import tempfile
@@ -13,7 +14,7 @@ from enroll import compile_profile
 from listening import CASES, MODES, SAMPLES, pcm
 from pystoi import stoi
 from scipy.io import wavfile
-from scipy.signal import resample_poly
+from scipy.signal import resample_poly, welch
 
 
 def score(source, result):
@@ -58,7 +59,7 @@ def sentences(archive):
         profile = d / "target.voice"
         compile_profile(SAMPLES / "enrollment.json", profile, 1.0)
         wavfile.write(d / "source.wav", FS, source)
-        for key, args in [("previous", ["--classic"]), ("balanced", [])]:
+        for key, args in [("classic", ["--classic"]), ("balanced", [])]:
             subprocess.run(
                 [
                     ROOT / "build/capt",
@@ -128,6 +129,34 @@ def summarize(rows):
     }
 
 
+OCTAVES = (125, 250, 500, 1000, 2000, 4000, 8000)
+
+
+def octave_levels(x):
+    # Match broad spectral balance across different readings of the same
+    # words. This deliberately discards timing and the overall volume.
+    f, p = welch(
+        x.astype(float), FS, window="hann", nperseg=1920, noverlap=960, nfft=4096
+    )
+    edges = np.array([*OCTAVES, 16000]) / np.sqrt(2)
+    power = np.array(
+        [p[(f >= lo) & (f < hi)].sum() for lo, hi in itertools.pairwise(edges)]
+    )
+    return 10 * np.log10(np.maximum(power / power.sum(), 1e-8))
+
+
+def target_balance(files):
+    rows = {}
+    for case in CASES:
+        root = SAMPLES / case
+        target = octave_levels(pcm(root / "target.wav"))
+        rows[case] = {
+            key: float(np.mean(np.abs(octave_levels(pcm(root / name)) - target)))
+            for key, name in files.items()
+        }
+    return {"centers_hz": OCTAVES, **summarize(rows)}
+
+
 def pitch_comparison(source, result):
     from parselmouth import Sound
 
@@ -162,13 +191,14 @@ def main():
         help="independent pitch check, requires praat-parselmouth and make demo",
     )
     args = parser.parse_args()
-    files = {"previous": "previous.wav", **MODES}
+    files = {"classic": "classic.wav", "previous": "previous.wav", **MODES}
     results = {}
     for case in CASES:
         root = SAMPLES / case
         x = pcm(root / "original.wav")
         results[case] = {k: score(x, pcm(root / f)) for k, f in files.items()}
     report = {"metric": "STOI", "examples": summarize(results)}
+    report["target_octave_mae_db"] = target_balance(files)
     if args.praat:
         report["praat"] = {}
         for case in CASES:
