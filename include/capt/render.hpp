@@ -79,6 +79,25 @@ struct DrivePower {
         return mean;
     }
 };
+// Recenter normalized speech controls before mapping them to the
+// target's robust pitch span. The initial prior prevents amplification
+// of tiny changes in the first vowel. No input frequencies are needed.
+struct SpeechContour {
+    float center = 0, variance = 0;
+    unsigned count = 0;
+    float offset(float value, float span) {
+        float weight = 1.f / (count + 81);
+        float sample = clip(value, -1.5f, 1.5f);
+        center += weight * (sample - center);
+        variance += weight * (sq(sample - center) - variance);
+        float spread = sqrtf(variance + .36f * 80 / (80 + count));
+        count = std::min(count + 1, 560u);
+        float deviation = (value - .8f * center) * .67f / std::lerp(.67f, clip(spread, .48f, .95f), .8f);
+        float delta = span * deviation;
+        // Keep a little of each excursion outside the ordinary register.
+        return std::lerp(delta, 5.5f * tanhf(delta / 5.5f), .75f);
+    }
+};
 class Renderer {
     const Profile &p;
     RenderOptions opt;
@@ -101,6 +120,7 @@ class Renderer {
     Q posture{};
     Shape shape;
     Pressure pressure;
+    SpeechContour contour;
     const Pulse *choose(const Control &c, float f, const Pulse &base) {
         const Pulse *best = nullptr;
         float min = 1e6;
@@ -132,11 +152,12 @@ class Renderer {
         return {b, clip(1 / sqrtf(std::max(.01f, sq(b) + sq(1 - b) + 2 * b * (1 - b) * corr)), .5f, 2),
                 b * v->aspiration};
     }
-    void wrap(bool irregular) {
+    void wrap(bool irregular, float support = 0) {
         if (opt.micro) {
-            jitter =
-                clip(.65f * jitter + (p.jitter + (irregular ? .04f : 0)) * rng.noise(), -.12f, .12f);
-            shimmer = clip(.6f * shimmer + p.shimmer * rng.noise(), -.25f, .25f);
+            jitter = clip(.65f * jitter +
+                              (p.jitter * (1 - .35f * support) + (irregular ? .04f : 0)) * rng.noise(),
+                          -.12f, .12f);
+            shimmer = clip(.6f * shimmer + p.shimmer * (1 - .35f * support) * rng.noise(), -.25f, .25f);
         }
         if (cross >= 1 && (pending != current || baseId != nextBase)) {
             oldBase = baseId;
@@ -162,7 +183,8 @@ class Renderer {
             mid += .115f * (x - mid);
             return x + periodic * (warmth * body + tilt * (x - mid));
         }
-        float tick(float step, float phase, float noise, float pulse, float breath, bool pure) {
+        float tick(float step, float phase, float noise, float pulse, float breath, bool pure,
+                   const Profile::Phonation &voice, int band, float support) {
             float impulse = remainder;
             remainder = 0;
             if (phase + step >= 1) {
@@ -173,7 +195,17 @@ class Renderer {
             returnFlow += .021f * (1 - impulse - returnFlow);
             air += .065f * (noise - air);
             float cycle = pure ? pulse : .78f * returnFlow + .26f * pulse;
-            return periodic * cycle + (1 - periodic + breath * .8f) * 5 * air;
+            float aspiration = (1 - periodic + breath * .8f) * 5 * air;
+            if (support > 0 && !pure) {
+                // A target-only inverse-filtered cycle supplies the voiced
+                // body. Keep the fractional closure for the upper harmonics.
+                float amount = support * periodic;
+                cycle = std::lerp(cycle, voice.pulse.sample(phase, band), .4f * amount * periodic);
+                cycle -= amount * voice.fundamental * cosf(2 * pi * phase);
+                // Modulate breath with glottal opening, peaking before closure.
+                aspiration *= (1 - .2f * amount) * (1 - .5f * amount * sinf(2 * pi * phase));
+            }
+            return periodic * cycle + aspiration;
         }
         float outlet(float v) {
             dc += .008f * (v - dc);
@@ -192,7 +224,7 @@ class Renderer {
     // lips, outside the bandwidth of the oral inversion. Only the
     // target's calibrated jet and seeded noise generate this component.
     std::array<Jet, 5> outlets;
-    float warmth = 0, tilt = 0;
+    float warmth = 0, tilt = 0, support = 0;
     bool tube = false;
     int silent = 0;
     // Local calibration entries use atlas coordinates. Convert only the
@@ -257,7 +289,9 @@ class Renderer {
         bool front = active && opt.distributed && (control.flags & Fric) && control.place >= 4 &&
                      control.place <= 7;
         unsigned index = front ? control.place - 3 : 0;
-        float amount = front ? .83f * turbulenceGain : sounding ? p.timbre.air : 0;
+        float amount = front      ? .83f * turbulenceGain
+                       : sounding ? p.timbre.air * (1 + .75f * support)
+                                  : 0;
         float retained = sqrtf(1 - amount * amount);
         float emphasis = .15f * (p.effort - .7f) * control.e[0];
         float gain = active ? .65f * p.gain * expf(2.76f * (control.q[11] - 1) + emphasis) : 0;
@@ -312,13 +346,13 @@ class Renderer {
             float step = fundamental / rate;
             carrier.periodic += .009f * (periodic - carrier.periodic);
             carrier.jet += .018f * (turbulenceGain - carrier.jet);
-            float source =
-                carrier.tick(step, phase, rng.noise(), cycle, p.breath * 1.25f, opt.pure && current);
+            float source = carrier.tick(step, phase, rng.noise(), cycle, p.breath * 1.25f,
+                                        opt.pure && current, p.phonation, band, support);
             cross = std::min(1.f, cross + step);
             phase += step;
             if (phase >= 1) {
                 phase -= 1;
-                wrap(control.tag == Irregular);
+                wrap(control.tag == Irregular, support);
             }
             float white = rng.noise();
             float jet = 1.6f * carrier.jet * turbulence.step(white, jetFilter);
@@ -371,9 +405,10 @@ class Renderer {
           bases{analytical(p.oq), analytical(p.oq - .11f), analytical(std::min(.95f, p.oq + .14f))},
           shape(geometry({}, 0, p.tract)) {
         check(seed, "zero seed");
+        support = opt.primitives && !opt.pure ? p.phonation.confidence : 0;
         warmth = powf(10, p.timbre.body / 10) - 1;
         // The source filter already supplies part of the vowel roll-off.
-        tilt = powf(10, .75f * p.timbre.tilt / 20) - 1;
+        tilt = powf(10, .75f * (1 - .25f * support) * p.timbre.tilt / 20) - 1;
         outlets[0].design(9900, 3800);
         for (int i = 0; i < 4; ++i)
             outlets[i + 1].design(p.timbre.center[i], 1.414214f * p.timbre.width[i]);
@@ -398,6 +433,7 @@ class Renderer {
             pressure = {};
             sealed = 0;
             posture = {};
+            contour = {};
             jitter = shimmer = 0;
             amplitude = 0;
         }
@@ -410,8 +446,13 @@ class Renderer {
             have = true;
         }
         float pitch = p.ref;
-        if (c.tag == Speech)
-            pitch += p.spread * c.pitch;
+        if (c.tag == Speech) {
+            float offset = p.spread * c.pitch;
+            if ((c.flags & Tube) && p.phonation.confidence > 0)
+                offset =
+                    std::lerp(offset, contour.offset(c.pitch, p.phonation.span), p.phonation.confidence);
+            pitch += offset;
+        }
         if (c.tag == Melody)
             pitch += c.pitch;
         if (c.tag == Irregular)

@@ -1,3 +1,4 @@
+#include "capt/articulation.hpp"
 #include "capt/atlas.hpp"
 #include "capt/observe.hpp"
 #include "capt/profile.hpp"
@@ -17,6 +18,27 @@ void capt_ir(float *q, int flags, float *params, float *y) {
     impulse(y, 1536, v, flags, t);
     if (flags & Fric)
         Jet(.5f + .5f * v[13]).filter(y, 1536);
+}
+// Quasi-stationary target vowel. Evaluate the actual continuous guide
+// before radiation shaping, using the annotated segment's own posture.
+void capt_vowel_response(const float *pcm, const float *params, float *out) {
+    Observer observer;
+    for (int i = 0; i < 12; ++i) {
+        Block x;
+        std::copy_n(pcm + i * H, H, x.begin());
+        observer.push(x);
+    }
+    auto modes = oral.fit(observer.low.data() + observer.low.size() - 240);
+    Q posture{};
+    for (int i = 0; i < OralBasis::modes; ++i)
+        posture[i] = clip(modes[i]);
+    Anatomy tract{int(params[0]), params[1], params[2], params[3], params[4], params[5]};
+    Guide guide(tract);
+    guide.configure(oral.shape(posture, Tube | Vowel | Voice, tract));
+    for (int i = 0; i < 1536; ++i) {
+        guide.tick(i == 0);
+        out[i] = guide.last;
+    }
 }
 void capt_measure(float *pcm, int n, float *results) {
     Observer o;

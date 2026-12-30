@@ -238,6 +238,45 @@ void drive_levels() {
         REQUIRE(std::abs(meter.update(x, n, freq, voiced) - mean) < 1e-6f);
     }
 }
+void target_phonation() {
+    SpeechContour low, high;
+    for (int i = 0; i < 1600; ++i) {
+        float a = low.offset(.75f, 2), b = high.offset(.75f, 4);
+        REQUIRE(a > 0 && b > a && b < 8);
+    }
+    REQUIRE(high.count == 560);
+    Profile p;
+    p.phonation.confidence = 1;
+    p.phonation.span = 4;
+    p.phonation.fundamental = .55f;
+    p.phonation.pulse = analytical(.64f);
+    Profile plain;
+    Control c;
+    c.flags = Tube | Vowel | Voice;
+    c.regime = 1;
+    c.tag = Speech;
+    c.pitch = .5f;
+    c.q[9] = c.q[11] = 1;
+    c.q[10] = -1;
+    Renderer a(p, 19), b(p, 19), fallback(plain, 19);
+    auto packet = encode(c);
+    bool different = false;
+    for (int i = 0; i < 60; ++i) {
+        auto x = a.render(packet, Fidelity);
+        REQUIRE(x == b.render(packet, Fidelity));
+        different |= x != fallback.render(packet, Fidelity);
+    }
+    REQUIRE(different);
+    // Melody bypasses the spoken-register mapping. Changing only the
+    // speech span must leave the whole sung output unchanged.
+    Profile wide = p;
+    wide.phonation.span = 7;
+    Renderer normal(p, 54), other(wide, 54);
+    c.tag = Melody;
+    c.pitch = 7;
+    for (int i = 0; i < 40; ++i)
+        REQUIRE(normal.render(encode(c), Fidelity) == other.render(encode(c), Fidelity));
+}
 void timbre_controls() {
     Articulation a;
     for (int i = 0; i < 2; ++i)
@@ -712,6 +751,7 @@ int main() try {
     wire();
     tube_controls();
     drive_levels();
+    target_phonation();
     timbre_controls();
     replay_properties(false);
     replay_properties(true);

@@ -18,6 +18,7 @@ from acoustics import (
     measure,
     profile_query,
     structural,
+    vowel_response,
 )
 from scipy import fft, signal
 
@@ -314,12 +315,98 @@ def fit_timbre(train):
     return settings
 
 
+def inverse_cycle(x, estimate, tract):
+    """Recover a target excitation cycle in a 45 ms annotated vowel window."""
+    window = x.astype(float) * np.hanning(len(x))
+    corr = signal.correlate(window, window, method="fft")[len(x) - 1 :]
+    start, end = int(0.89 * FS / estimate), int(1.14 * FS / estimate)
+    lag = start + int(np.argmax(corr[start : end + 1]))
+    if corr[0] < 1e-10 or corr[lag] < 0.5 * corr[0]:
+        return None
+    left, peak, right = corr[lag - 1 : lag + 2]
+    if min(peak - left, peak - right) <= 0:
+        return None
+    f = FS / (lag + 0.5 * (right - left) / (2 * peak - left - right))
+    # Match the center of the analysis aperture to the middle of the
+    # vowel window. No source conversion or target test audio is used.
+    h = vowel_response(x[24:1464], tract)
+    omega = 2 * np.pi * f * np.arange(1, 1 + int(4600 / f)) / FS
+    response = signal.freqz(h, worN=omega)[1]
+    observed = signal.freqz(window, worN=omega)[1]
+    power = abs(response) ** 2
+    harmonics = observed * response.conj() / (power + 0.01 * power.max() + 1e-12)
+    # A wrong subharmonic would put most energy at even harmonics.
+    if np.abs(harmonics[0]) < 0.12 * np.linalg.norm(harmonics):
+        return None
+    spectrum = np.zeros(129, complex)
+    spectrum[1 : len(harmonics) + 1] = harmonics
+    cycle = fft.irfft(spectrum)
+    # Align the dominant closure deflection with the negative impulse
+    # at phase zero irrespective of recording polarity.
+    i = np.argmax(np.abs(cycle))
+    if np.std(cycle) < 1e-8:
+        return None
+    cycle = -np.sign(cycle[i]) * np.roll(cycle, -i) / np.std(cycle)
+    fundamental = abs(observed[0]) / max(1e-12, np.linalg.norm(observed))
+    return cycle, fundamental
+
+
+def fit_phonation(train, tract):
+    """Give each accepted vowel interval one vote, regardless of length."""
+    pulses, levels, labels = [], [], set()
+    pitches = []
+    for s in train:
+        if not s["f"] or s["mode"] == 4:
+            continue
+        observations = s["measure"][8:]
+        pitches.extend(
+            observations[(observations[:, 2] > 0.7) & (observations[:, 1] > 0), 1]
+        )
+        if not (s["flags"] & 1024 and 70 <= s["f"] <= 450):
+            continue
+        x = s["x"]
+        # At most 32 uniformly spaced windows per segment.
+        count = min(32, 1 + (len(x) - 2160) // 480)
+        if count < 1:
+            continue
+        offsets = np.linspace(0, (len(x) - 2160) // 480, count, dtype=int) * 480
+        frames = []
+        for start in offsets:
+            pair = inverse_cycle(x[start : start + 2160], s["f"], tract)
+            if pair is not None:
+                frames.append(pair)
+        if frames:
+            cycle = np.median([p for p, _ in frames], axis=0)
+            if np.std(cycle) < 0.1:
+                continue
+            pulses.append(cycle / np.std(cycle))
+            levels.append(np.median([v for _, v in frames]))
+            labels.add(s["label"])
+    if len(pulses) < 4 or len(labels) < 2 or len(pitches) < 16:
+        return [0]
+    # Robust interval in semitones per normalized speech unit, estimated
+    # from the middle 80% of reliable target pitches.
+    lo, hi = np.percentile(pitches, [10, 90])
+    span = np.clip(12 * np.log2(hi / lo) / 1.65, 1, 7)
+    cycle = np.mean(pulses, axis=0)
+    cycle -= cycle.mean()
+    if np.std(cycle) < 0.1:
+        return [0]
+    return [
+        min(len(pulses), 65535),
+        span,
+        min(0.8, np.median(levels)),
+        *(cycle / np.std(cycle)),
+    ]
+
+
 def compile_profile(manifest, out, weight):
     skipped = []
     data = list(segments(manifest, out, skipped))
     train = [s for s in data if not s["held"]]
     p = fit_physical(train)
     timbre = fit_timbre(train)
+    phonation = fit_phonation(train, p)
     groups = defaultdict(list)
     pulses = defaultdict(list)
     bursts = {}
@@ -394,9 +481,10 @@ def compile_profile(manifest, out, weight):
             def line(*args):
                 print(*(format(float(x), ".9g") for x in args), file=file)
 
-            print("CAPTVOICE4", file=file)
+            print("CAPTVOICE5", file=file)
             line(*p, *settings)
             line(*timbre)
+            line(*phonation)
             line(len(groups), len(selected), len(bursts))
             for key, rows in groups.items():
                 rows.sort(key=lambda s: (s["q"][0], s["effort"], s["f"]))
@@ -431,6 +519,7 @@ def compile_profile(manifest, out, weight):
         "held_out_scored": len(test),
         "physical": p.tolist(),
         "timbre": [float(v) for v in timbre],
+        "voiced_intervals": phonation[0],
         "pulses": len(selected),
         "bursts": len(bursts),
         "buckets": len(groups),

@@ -15,7 +15,8 @@ lib.capt_measure.argtypes = F, c_int, F
 lib.capt_profile_query.argtypes = c_char_p, c_int, I, F, F
 lib.capt_anchor.argtypes = c_int, F, I
 lib.capt_ir.argtypes = F, c_int, F, F
-for fn in (lib.capt_measure, lib.capt_anchor, lib.capt_ir):
+lib.capt_vowel_response.argtypes = F, F, F
+for fn in (lib.capt_measure, lib.capt_anchor, lib.capt_ir, lib.capt_vowel_response):
     fn.restype = None
 
 LANDMARKS = [
@@ -79,6 +80,16 @@ def anchor(label):
     m = np.zeros(2, "i")
     lib.capt_anchor(LANDMARKS.index(label), q, m)
     return q.astype(float), int(m[0]), int(m[1])
+
+
+def vowel_response(x, params):
+    if np.shape(x) != (1440,) or np.shape(params) != (6,) or not 19 <= params[0] <= 30:
+        raise ValueError("invalid vowel response inputs")
+    out = np.empty(1536, "f")
+    lib.capt_vowel_response(
+        np.ascontiguousarray(x, "f"), np.ascontiguousarray(params, "f"), out
+    )
+    return out.astype(float)
 
 
 def impulse(q, flags, params):

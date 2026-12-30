@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from acoustics import audio, covariance, measure
 from digit_trial import classify, descriptor, partitions
 from drive import drive, factorial
-from enroll import compile_profile
+from enroll import compile_profile, fit_phonation, segments
 from evaluate import compare, events, leakage, packets, privacy, ratings, wer
 
 
@@ -47,11 +47,12 @@ def test(d):
     report = compile_profile(manifest, voice, 1.0)
     assert report["pulses"] and report["bursts"] and report["lag_pairs"][8]
     rows = voice.read_text().splitlines()
-    assert rows[0] == "CAPTVOICE4"
+    assert rows[0] == "CAPTVOICE5"
+    assert rows[3] == "0" and report["voiced_intervals"] == 0
     assert len(rows[2].split()) == 11
     assert np.all(np.isfinite(report["timbre"]))
     legacy = d / "legacy.voice"
-    legacy.write_text("\n".join(["CAPTVOICE3", rows[1], *rows[3:]]) + "\n")
+    legacy.write_text("\n".join(["CAPTVOICE3", rows[1], *rows[4:]]) + "\n")
     run("render", score, d / "legacy.wav", "--profile", legacy)
     run("render", score, d / "classic.wav", "--profile", voice)
     assert (d / "legacy.wav").read_bytes() == (d / "classic.wav").read_bytes()
@@ -61,6 +62,16 @@ def test(d):
         broken = d / "broken.voice"
         broken.write_text("\n".join([*rows[:2], " ".join(values), *rows[3:]]))
         run("render", score, d / "bad.wav", "--profile", broken, fail=True)
+    v4 = d / "v4.voice"
+    v4.write_text("\n".join(["CAPTVOICE4", *rows[1:3], *rows[4:]]) + "\n")
+    for line in ["1", "4 1 0.5", "10 nan 0.5", "20 3 1.1", "4 2 .4" + " 0" * 256]:
+        broken = d / "broken.voice"
+        broken.write_text("\n".join([*rows[:3], line, *rows[4:]]) + "\n")
+        run("render", score, d / "bad.wav", "--profile", broken, fail=True)
+    # The same annotated vowel cannot provide a cross-vowel estimate.
+    train = list(segments(manifest))
+    vowel = next(s for s in train if s["label"] == "i")
+    assert fit_phonation([vowel] * 5, report["physical"]) == [0]
     # An independent synthetic sequence must have no effect on fitting.
     drive(ROOT / "examples/held.json", d / "held.capt")
     run("render", d / "held.capt", d / "held.wav")
@@ -105,6 +116,8 @@ def test(d):
     (d / "old.atlas").write_bytes(struct.pack("<I", 0x2103))
     run("analyze", src, d / "old", "--atlas", d / "old.atlas", fail=True)
     run("convert", src, wav, *opts, "--profile", voice)
+    run("render", stream, d / "v4.wav", "--profile", v4)
+    assert (d / "v4.wav").read_bytes() == wav.read_bytes()
     run("render", stream, d / "uncolored.wav", "--profile", legacy)
     assert (d / "uncolored.wav").read_bytes() != wav.read_bytes()
     src.unlink()

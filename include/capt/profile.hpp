@@ -84,6 +84,11 @@ struct Profile {
         float body = 0, tilt = 0, air = 0;
         Vec<4> center{8600, 7300, 7000, 3900}, width{3000, 2900, 1850, 1550};
     } timbre;
+    // A single phase-aligned average across distinct target vowels.
+    struct Phonation {
+        float confidence = 0, span = 0, fundamental = 0;
+        Pulse pulse;
+    } phonation;
     struct Bucket {
         unsigned place, regime, flags;
         std::vector<Entry> entries;
@@ -94,7 +99,8 @@ struct Profile {
     void load(std::istream &i) {
         std::string magic;
         i >> magic;
-        check(magic == "CAPTVOICE3" || magic == "CAPTVOICE4", "unsupported target");
+        check(magic == "CAPTVOICE3" || magic == "CAPTVOICE4" || magic == "CAPTVOICE5",
+              "unsupported target");
         auto number = [&](float a, float b) {
             float x;
             check((i >> x) && std::isfinite(x) && x >= a && x <= b, "invalid target parameter");
@@ -124,13 +130,27 @@ struct Profile {
         effort = number(.05, 2);
         breath = number(0, .3);
         timbre = {};
-        if (magic == "CAPTVOICE4") {
+        if (magic != "CAPTVOICE3") {
             timbre.body = number(-2, 3);
             timbre.tilt = number(-5, 2);
             timbre.air = number(0, .018f);
             for (int k = 0; k < 4; ++k) {
                 timbre.center[k] = number(2800, 11000);
                 timbre.width[k] = number(850, 3400);
+            }
+        }
+        phonation = {};
+        if (magic == "CAPTVOICE5") {
+            int support = integer(0, 65535);
+            if (support) {
+                check(support >= 4, "insufficient target vowel support");
+                phonation.confidence = std::min(1.f, support / 10.f);
+                phonation.span = number(1, 7);
+                phonation.fundamental = number(0, .8f);
+                Cycle x{};
+                for (float &v : x)
+                    v = number(-16, 16);
+                phonation.pulse.build(x);
             }
         }
         int ng = integer(0, 256), np = integer(0, 64), nb = integer(0, 17);
