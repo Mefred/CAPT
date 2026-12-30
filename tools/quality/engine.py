@@ -61,13 +61,13 @@ class Engine:
     input_type = np.float16
 
     def __init__(self, folder, threads=2, device="cpu"):
-        import onnxruntime as ort
-
         absent = missing(folder)
         if absent:
             raise ValueError(
                 f"Missing or corrupt {absent[0]}. Run the model installer first."
             )
+        import onnxruntime as ort
+
         if (
             device == "cuda"
             and "CUDAExecutionProvider" not in ort.get_available_providers()
