@@ -1,10 +1,14 @@
 # Listen to CAPT
 
+**Two speakers, one target** · [Night](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/same-target.wav) · [Question](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/same-target.wav) · [Evening](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/same-target.wav)
+
+Each file plays Kathleen reading the sentence, then the current Balanced results for BDL and AWB. Each person reads at their own pace. Both conversions use the same voice profile and seed. Compare the vowels and the rise and fall of the pitch. The two sources retain different timing and pronunciation.
+
 **Before and after** · [Night](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/before-after.wav) · [Question](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/before-after.wav) · [Evening](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/before-after.wav) · [Sleep](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/sleep/before-after.wav) · [Ice](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/before-after.wav) · [Dig](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/before-after.wav)
 
-Each pair plays the Balanced version at [928a23e](https://github.com/Mefred/CAPT/commit/928a23e) first, pauses for half a second, then plays the current version. Both use the same source, target, atlas and seed. `previous.wav` is the earlier output. For the first three sentences it is copied from the previous release. For the last three it was rendered with the previous executable. `classic.wav` uses the atlas-only path. The [sentence list](sentences.json) records the source speakers and earlier WAV hashes.
+Each pair plays the Balanced version at [d3bd545](https://github.com/Mefred/CAPT/commit/d3bd545) first, pauses for half a second, then plays the current version. Both use the same source, four target training recordings, atlas and seed. The earlier version uses its version 4 profile. The current version uses the version 5 profile with an additional target cycle and pitch span. `previous.wav` is the unchanged output from the previous release. `classic.wav` uses the atlas-only path. The [sentence list](sentences.json) records the source speakers and earlier WAV hashes.
 
-Two source speakers read six sentences. The target is a third person. Night, Question and Evening informed development. Sleep, Ice and Dig were converted after choosing the new settings. All six target readings are excluded from enrollment. Each **Listen** file plays the target speaker, the original speaker and the Balanced transformation in that order. Each excerpt uses a constant gain to match RMS levels, with half a second of silence between excerpts. Start at a low volume. Individual recordings retain their original levels.
+Two source speakers read six sentences. The target is a third person. The six prompts have been used for development. Three additional source readings were converted after selecting the current settings. All six target readings are excluded from enrollment. Each **Listen** file plays the target speaker, the original speaker and the Balanced transformation in that order. Each excerpt uses a constant gain to match RMS levels, with half a second of silence between excerpts. Start at a low volume. Individual recordings retain their original levels.
 
 | Sentence | Comparison | Human recordings | CAPT outputs |
 | --- | --- | --- | --- |
@@ -15,13 +19,21 @@ Two source speakers read six sentences. The target is a third person. Night, Que
 | It was edged with ice. | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/listen.wav) | [Target](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/target.wav) · [Original](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/original.wav) | [Balanced](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/transformation.wav) · [Fidelity](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/transformation-fidelity.wav) · [Strong](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/transformation-strong.wav) |
 | Get down and dig in. | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/listen.wav) | [Target](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/target.wav) · [Original](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/original.wav) | [Balanced](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/transformation.wav) · [Fidelity](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/transformation-fidelity.wav) · [Strong](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/transformation-strong.wav) |
 
+### Second readings
+
+| Sentence | Second source | Original | Previous Balanced | Current Balanced | Target → BDL conversion → AWB conversion |
+| --- | --- | --- | --- | --- | --- |
+| Night | AWB | [Original](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/other-original.wav) | [Previous](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/other-previous.wav) | [Current](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/other-transformation.wav) | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/same-target.wav) |
+| Question | AWB | [Original](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/other-original.wav) | [Previous](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/other-previous.wav) | [Current](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/other-transformation.wav) | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/same-target.wav) |
+| Evening | BDL | [Original](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/other-original.wav) | [Previous](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/other-previous.wav) | [Current](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/other-transformation.wav) | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/same-target.wav) |
+
 ## Offline player
 
 Download the **CAPT-listener** artifact from a successful [CAPT checks run](https://github.com/Mefred/CAPT/actions/workflows/test.yml) and unzip it. To build it locally from the repository root, run `make player` or `python3 tools/player.py` with Python 3.10 or later. Open `CAPT-listener.html` in a browser. A local build places it under `build/`. The file contains the audio and credits and works without a network connection.
 
-Press Space to play or pause. Use **A** and **B** to switch between the previous Balanced version and the current mode. Choose Balanced, Fidelity or Strong from the menu. Press **1** for the original voice or **2** for the target. Switching to or from the target restarts playback because it has its own timing. Use the waveform to seek and **Loop** to repeat the sentence.
+Press Space to play or pause. Use **A** and **B** to switch between the previous Balanced version and the current mode. Choose Balanced, Fidelity or Strong from the menu. Press **1** for the original voice or **2** for the target. Switching to or from the target restarts playback because it has its own timing. For Night, Question and Evening press **3** for the second source and **4** for its Balanced conversion. Changing readings restarts playback. Use the waveform to seek and **Loop** to repeat the sentence.
 
-**Blind test** randomly assigns the two versions to A and B. Both show the original waveform to hide visual clues. Press **Reveal versions** to see which one you preferred. All six recordings for each sentence are matched by RMS level. The player saves no responses.
+**Blind test** randomly assigns the two versions to A and B. Both show the original waveform to hide visual clues. Press **Reveal versions** to see which one you preferred. All tracks for each sentence are matched by RMS level. The second speaker is hidden during blind tests. The player saves no responses.
 
 To check playback locally, install the optional Python package `playwright` and run `python3 tests/player.py`. The check uses Chrome or Chromium from your path. If neither is present, install Chromium with `python3 -m playwright install chromium`.
 
@@ -32,7 +44,7 @@ To check playback locally, install the optional Python package `playwright` and 
 - `transformation.wav` is the direct Balanced output. The other two transformations use the same target and seed with Fidelity and Strong precision. All preserve the original sample count. No postprocessing was applied to these three outputs.
 - `listen.wav` is the level-matched comparison. The other files can be played separately in each folder.
 
-All files are 48 kHz mono PCM16 WAV. The [four enrollment clips](training/) are different sentences by the target speaker. The [manifest](enrollment.json) contains 34 manually selected acoustic regions with approximate gesture labels. The compiler accepted eight pulses and two bursts. The target profile and source packet streams are regenerated locally.
+All files are 48 kHz mono PCM16 WAV. The [four enrollment clips](training/) are different sentences by the target speaker. The [manifest](enrollment.json) contains 34 manually selected acoustic regions with approximate gesture labels. The compiler accepted eight pulses, two bursts and 17 vowel intervals for the aggregate excitation cycle. The target profile and source packet streams are regenerated locally.
 
 ## Measurements
 
@@ -40,23 +52,23 @@ CAPT used a 32,768-node atlas, seed 73, speech pitch mapping and the default thr
 
 | Sentence | Original duration | Target | Original | Balanced | Fidelity | Strong |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Night | 1.625 s | 157.7 | 136.2 | 169.8 | 171.6 | 169.7 |
-| Question | 1.295 s | 180.0 | 128.4 | 167.4 | 166.3 | 167.7 |
-| Evening | 3.500 s | 169.7 | 127.1 | 156.3 | 157.1 | 155.8 |
-| Sleep | 1.735 s | 164.3 | 121.1 | 161.8 | 167.1 | 155.6 |
-| Ice | 1.495 s | 158.2 | 127.5 | 158.7 | 160.1 | 157.4 |
-| Dig | 1.485 s | 165.5 | 118.7 | 152.2 | 152.4 | 152.5 |
+| Night | 1.625 s | 157.7 | 136.2 | 168.5 | 167.8 | 168.6 |
+| Question | 1.295 s | 180.0 | 128.4 | 166.1 | 165.4 | 166.4 |
+| Evening | 3.500 s | 169.7 | 127.1 | 158.1 | 159.3 | 158.3 |
+| Sleep | 1.735 s | 164.3 | 121.1 | 162.9 | 155.5 | 153.8 |
+| Ice | 1.495 s | 158.2 | 127.5 | 161.2 | 161.2 | 161.0 |
+| Dig | 1.485 s | 165.5 | 118.7 | 148.5 | 148.7 | 148.0 |
 
 CAPT’s observer measured the pitch table. Median pitch gives only one aspect of a voice.
 
 | Sentence | Previous STOI | Current Balanced STOI | Previous voicing agreement | Current voicing agreement |
 | --- | ---: | ---: | ---: | ---: |
-| Night | 0.727 | 0.737 | 95.1% | 93.2% |
-| Question | 0.699 | 0.723 | 94.6% | 95.2% |
-| Evening | 0.747 | 0.780 | 90.2% | 89.7% |
-| Sleep | 0.780 | 0.794 | 95.6% | 97.5% |
-| Ice | 0.823 | 0.828 | 89.5% | 90.4% |
-| Dig | 0.707 | 0.672 | 87.2% | 89.1% |
+| Night | 0.737 | 0.724 | 93.2% | 95.4% |
+| Question | 0.723 | 0.706 | 95.2% | 95.2% |
+| Evening | 0.780 | 0.759 | 89.7% | 89.5% |
+| Sleep | 0.794 | 0.775 | 97.5% | 97.5% |
+| Ice | 0.828 | 0.815 | 90.4% | 89.5% |
+| Dig | 0.672 | 0.659 | 89.1% | 89.6% |
 
 These comparisons use the source recording as the time reference. Praat independently measured whether the source and output were voiced at the same times. STOI measures how closely the short-time speech envelopes track each other. The [full results](../../docs/results.md) include target spectral balance, additional sentences and source identification. Naturalness and anonymity remain unproven.
 
@@ -70,13 +82,13 @@ make atlas
 OPENBLAS_NUM_THREADS=1 python3 tools/listening.py
 ```
 
-This rebuilds the target profile, converts each original in all three modes and compares the results byte for byte with independent packet replay and the checked-in files. It regenerates `classic.wav` with `--classic`, verifies the SHA-256 digest of the previous release and checks both listening sequences. The `--write` switch preserves the historical WAVs. It writes intermediates to a temporary directory. The reference build used GCC 14.2, Python 3.12, NumPy 2.3.5 and SciPy 1.17.0 on x86-64 Linux. Floating-point differences between builds can affect the output. Use `--audio-only` to check the packaged audio without rebuilding the atlas. Use `--write` to intentionally replace the generated files.
+This rebuilds the target profile, converts each primary input in all three modes and each second source in Balanced and compares the results byte for byte with independent packet replay and the checked-in files. It regenerates `classic.wav` with `--classic`, verifies the SHA-256 digest of the previous release and checks both listening sequences. The `--write` switch preserves the historical WAVs. It writes intermediates to a temporary directory. The reference build used GCC 14.2, Python 3.12, NumPy 2.3.5 and SciPy 1.17.0 on x86-64 Linux. Floating-point differences between builds can affect the output. Use `--audio-only` to check the packaged audio without rebuilding the atlas. Use `--write` to intentionally replace the generated files.
 
 For the [speech metrics](../../docs/results.md#speech-comparisons), install `pystoi==0.4.1` and run `python3 tools/speech_trial.py`. The optional `--smoke` check repeats conversion with the 512-node starter atlas. The 0.60 threshold on each example is a regression alarm for this implementation.
 
 ## Recording credits and permissions
 
-**Sources** — CMU ARCTIC, John Kominek and Alan W. Black, Carnegie Mellon University, copyright 2003. The [CMU notice and disclaimer](CMU-LICENSE.txt) apply. These are modified copies. The 16 kHz recordings were resampled to 48 kHz with SciPy polyphase resampling and rounded to PCM16. Night, Question, Sleep, Ice and Dig use the complete BDL clips. Evening uses the interval from 0.30 to 3.80 seconds of AWB, excluding surrounding room noise. The transformation files are CAPT resyntheses. The comparisons combine the recordings and outputs as described above.
+**Sources** — CMU ARCTIC, John Kominek and Alan W. Black, Carnegie Mellon University, copyright 2003. The [CMU notice and disclaimer](CMU-LICENSE.txt) apply. These are modified copies. The 16 kHz recordings were resampled to 48 kHz with SciPy polyphase resampling and rounded to PCM16. Night, Question, Sleep, Ice and Dig use the complete BDL clips. The BDL second reading of Evening also uses the full clip. AWB recordings exclude surrounding room noise. The retained time ranges are 0.15–2.35 seconds for Night, 0.24–1.75 seconds for Question and 0.30–3.80 seconds for Evening. The transformation files are CAPT resyntheses. The comparisons combine the recordings and outputs as described above.
 
 | Folder | Speaker and prompt | Recording source |
 | --- | --- | --- |
@@ -86,6 +98,9 @@ For the [speech metrics](../../docs/results.md#speech-comparisons), install `pys
 | Sleep | BDL a0100 | `bdl-a0100.wav` in the same BDL archive |
 | Ice | BDL a0193 | `bdl-a0193.wav` in the same BDL archive |
 | Dig | BDL a0346 | `bdl-a0346.wav` in the same BDL archive |
+| Night, second reading | AWB a0473 | [CMU US AWB ARCTIC recording](https://github.com/NearLinHere/voxforge_cmu_us_awb_arctic/blob/3e7ed33cb1cfdc2cabe45b3139e599cdfab7f25f/wav/arctic_a0473.wav) |
+| Question, second reading | AWB a0005 | [CMU US AWB ARCTIC recording](https://github.com/NearLinHere/voxforge_cmu_us_awb_arctic/blob/3e7ed33cb1cfdc2cabe45b3139e599cdfab7f25f/wav/arctic_a0005.wav) |
+| Evening, second reading | BDL a0003 | `bdl-a0003.wav` in the same BDL archive |
 
 **Target and enrollment** — [Rhasspy voice dataset, Kathleen](https://github.com/rhasspy/dataset-voice-kathleen/tree/c51cb971036a127359b43c621f26ca5081eab13e), released under [CC0 1.0](CC0-1.0.txt). The 48 kHz recordings were downmixed by averaging the two channels and rounding to PCM16. The original file names in the dataset's `data/` directory are listed below.
 

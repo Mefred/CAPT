@@ -34,7 +34,37 @@ def run(*args, fail=False):
     return result.stdout
 
 
+def target_cycle_test():
+    # Polarity and microphone gain cannot choose the phase of the
+    # target oscillator. Distinct vowel intervals are required.
+    rows = []
+    for index, freq in enumerate([130.0, 155.0, 185.0, 205.0, 232.0]):
+        t = np.arange(5760) / 48000
+        x = 0.1 * np.sin(2 * np.pi * freq * t) + 0.04 * np.sin(
+            4 * np.pi * freq * t + 0.2
+        )
+        rows.append(
+            {
+                "label": "a" if index < 3 else "i",
+                "flags": 1024,
+                "mode": 1,
+                "x": x,
+                "measure": measure(x),
+                "f": freq,
+            }
+        )
+    tract = [24, 0, 0, 1, 0.993, -0.83]
+    a = fit_phonation(rows, tract)
+    b = fit_phonation([dict(s, x=-0.5 * s["x"]) for s in rows], tract)
+    assert len(a) == 259 and a[0] == 5 and 1 < a[1] <= 7
+    np.testing.assert_allclose(a, b, atol=1e-6)
+    np.testing.assert_allclose([np.mean(a[3:]), np.std(a[3:])], [0, 1], atol=1e-6)
+    assert fit_phonation(rows[2:], tract) == [0]
+    assert fit_phonation([dict(s, x=np.zeros_like(s["x"])) for s in rows], tract) == [0]
+
+
 def test(d):
+    target_cycle_test()
     atlas = d / "test.atlas"
     run("atlas", atlas, 128)
     score = d / "trajectory.capt"

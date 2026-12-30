@@ -117,14 +117,22 @@ python3 -m pip install pyarrow
 OPENBLAS_NUM_THREADS=1 python3 tools/speech_trial.py --bdl /path/to/bdl.parquet
 ```
 
-The BDL trial selects a0201 through a0220 for development and a0401 through a0440 for a separate check, each in numeric order. Each set starts with fresh analyzer and renderer state. It converts 16 kHz PCM to 48 kHz with polyphase resampling, rounds to PCM16 and inserts 350 ms of silence after each recording. Each condition processes the same continuous stream, keeping adaptation across the gaps. Each sentence is scored separately without the inserted silence and given equal weight. The comparison uses the same four target training recordings, full atlas, Balanced mode and seed 73 throughout. The speaker is the same as in five published examples. Night, Question, Evening and a0201–a0220 informed development. The other three published examples and a0401–a0440 were evaluated after selecting settings.
+The BDL trial selects a0201 through a0220 for development and a0401 through a0440 for a separate check, each in numeric order. Each set starts with fresh analyzer and renderer state. It converts 16 kHz PCM to 48 kHz with polyphase resampling, rounds to PCM16 and inserts 350 ms of silence after each recording. Each condition processes the same continuous stream, keeping adaptation across the gaps. Each sentence is scored separately without the inserted silence and given equal weight. The comparison uses the same four target training recordings, full atlas, Balanced mode and seed 73 throughout. The speaker is the same as in five published examples. All six primary examples and both BDL streams have been used in development or previous evaluations.
 
-To reproduce the comparison against the last release, build that executable separately. The current enrollment profile and atlas are used for both executables. The earlier executable must support the same profile.
+To compare releases, fit the same four training recordings with each version's compiler. The previous build reads version 4 profiles. The latest build also reads version 5. The digit comparison uses the current engine with each profile in turn.
 
 ```sh
-git worktree add --detach build/previous-release 928a23e
+git worktree add --detach build/previous-release d3bd545
 make -C build/previous-release -j2 build/capt
-OPENBLAS_NUM_THREADS=1 python3 tools/speech_trial.py --smoke --praat --bdl /path/to/bdl.parquet --previous-binary build/previous-release/build/capt
+export OPENBLAS_NUM_THREADS=1
+python3 build/previous-release/tools/enroll.py examples/listening/enrollment.json build/previous.voice
+python3 tools/enroll.py examples/listening/enrollment.json build/kathleen.voice
+python3 tools/speech_trial.py --smoke --praat --bdl /path/to/bdl.parquet --previous-binary build/previous-release/build/capt --previous-profile build/previous.voice
+python3 tools/target_trial.py
+for voice in build/previous.voice build/kathleen.voice
+do
+  python3 tools/digit_trial.py build/fsdd build/full.atlas --profile "$voice" --test-start 20 --train-start 30 --modes balanced strong
+done
 ```
 
 The level comparison uses 20 ms rectangular windows at a 5 ms step. Each window is measured in dB relative to the whole file's mean square, with a floor of −80 dB. Active level error is the mean absolute source-to-output difference where the source lies within 30 dB of its loudest window. Onset error averages the first seven consecutive windows beginning with the first active window, spanning 50 ms. Both metrics ignore overall file gain. The starter atlas smoke test checks for at least 0.60 STOI and at most 5 dB onset error on each of the six examples. These are regression checks for the included files.
@@ -133,4 +141,12 @@ STOI was developed for degraded speech with a matching reference voice. Pitch, v
 
 The optional pitch check uses Praat autocorrelation between 70 and 400 Hz, sampling every 2.5 ms. It compares voicing decisions at every measured frame and computes Pearson correlation of the estimated frequencies in Hz only where both clips were judged voiced. These are diagnostic estimates. Different pitch trackers can disagree at onsets, offsets and transitions.
 
-The report also compares long-term spectral balance with the separately recorded target sentence. It integrates Welch power in seven octave bands centered on 125 Hz through 8 kHz, divides each energy by the sum across those bands, converts to dB and averages absolute deviations. This measurement ignores timing and gain. It can improve through spectral coloration alone and does not establish perceptual similarity. The packaged examples use `classic.wav` for the original atlas-only system and `previous.wav` for the output at `928a23e`. The BDL trial regenerates classic and current conversions and optionally the previous conversions. See [the archived report](timbre-measurements.json) for measurements from the previous build.
+The report also compares long-term spectral balance with the separately recorded target sentence. It integrates Welch power in seven octave bands centered on 125 Hz through 8 kHz, divides each energy by the sum across those bands, converts to dB and averages absolute deviations. This measurement ignores timing and gain. It can improve through spectral coloration alone and does not establish perceptual similarity. The packaged examples use `classic.wav` for the original atlas-only system and `previous.wav` for the output at `d3bd545`. The BDL trial regenerates classic and current conversions and optionally the previous conversions. See [the archived report](clarity-measurements.json) for measurements from the previous build.
+
+## Comparing two sources with one target
+
+`tools/target_trial.py` compares all six primary readings with the target and repeats the comparison on Night, Question and Evening using the other speaker. It also compares the two sources directly before and after conversion. The script reads the published WAVs. The independent readings need no time alignment.
+
+Praat estimates pitch by autocorrelation from 70 to 380 Hz every 5 ms. We retain voiced 37.5 ms frames within 23 dB of the loudest frame. The pitch summary uses the 10th, 50th and 90th percentiles. The harmonics-to-noise ratio uses the 25th, 50th and 75th percentiles of Praat's cross-correlation estimate on the same frames.
+
+For each Hann-windowed frame we find peak spectral power within 0.35 times the fundamental frequency of each of the first nine harmonics. The harmonic summary uses the median level of each of harmonics 2–9 relative to the first harmonic in dB. The band summary averages log power in 14 fixed bands from 90 Hz to 15 kHz after normalizing by the total power in those bands per frame. We take the mean absolute difference between each pair of summaries and weight each sentence equally. The [raw report](phonation-measurements.json) lists the exact band edges and per-sentence differences.

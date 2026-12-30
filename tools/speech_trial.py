@@ -24,7 +24,7 @@ def score(source, result):
     return float(stoi(x, y, FS, extended=False))
 
 
-def sentences(archive, start_id, count, previous=None):
+def sentences(archive, start_id, count, previous=None, previous_profile=None):
     # Optional external check. The target is fitted from the same four
     # recordings as in listening.py. No reference performance is provided.
     import pyarrow.parquet as pq
@@ -73,7 +73,9 @@ def sentences(archive, start_id, count, previous=None):
                     d / "source.wav",
                     d / "out.wav",
                     "--profile",
-                    profile,
+                    previous_profile
+                    if key == "previous" and previous_profile
+                    else profile,
                     "--atlas",
                     ROOT / "build/full.atlas",
                     "--mode",
@@ -223,7 +225,14 @@ def main():
         action="store_true",
         help="independent pitch check, requires praat-parselmouth and make demo",
     )
+    parser.add_argument(
+        "--previous-profile",
+        type=Path,
+        help="target profile compatible with the earlier executable",
+    )
     args = parser.parse_args()
+    if args.previous_profile and not args.previous_binary:
+        parser.error("--previous-profile requires --previous-binary")
     if args.previous_binary and not args.bdl:
         parser.error("--previous-binary requires --bdl")
     files = {"classic": "classic.wav", "previous": "previous.wav", **MODES}
@@ -256,9 +265,11 @@ def main():
     if args.smoke:
         report["starter"] = summarize(smoke())
     if args.bdl:
-        report["bdl"] = summarize(sentences(args.bdl, 201, 20, args.previous_binary))
+        report["bdl"] = summarize(
+            sentences(args.bdl, 201, 20, args.previous_binary, args.previous_profile)
+        )
         report["bdl_additional"] = summarize(
-            sentences(args.bdl, 401, 40, args.previous_binary)
+            sentences(args.bdl, 401, 40, args.previous_binary, args.previous_profile)
         )
     print(json.dumps(report, indent=2, allow_nan=False))
 

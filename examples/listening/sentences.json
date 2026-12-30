@@ -2,31 +2,37 @@
   "night": {
     "title": "The night was calm and snowy.",
     "speaker": "BDL",
-    "previous_sha256": "6a9cb8dbb1fc9b4822f9bda68d7269a00156f108f3e384c4b4d6f1eed82f1d29"
+    "previous_sha256": "8e2100e8932dca1663353bfba0984c10121a9163ea32efb30a529a6bc93040c5",
+    "other_speaker": "AWB",
+    "other_previous_sha256": "fb0379f9847d6897a4fe17f6d90c69209d4edaadb715e073b07ba65e08da6f9a"
   },
   "question": {
     "title": "Will we ever forget it?",
     "speaker": "BDL",
-    "previous_sha256": "58dc7368bb5460845c4a12d3a9f962d750612069eb6f35d634ecdbadc345604d"
+    "previous_sha256": "0dc3d230a752f0d2c3c9257b6ac30596ad225ff1b35996da2401dfccf4bd0c78",
+    "other_speaker": "AWB",
+    "other_previous_sha256": "c2e032c537eeaed1147eb320bc6bdc71a5ce021d476bc71728ecbdc81a98228f"
   },
   "evening": {
     "title": "For the twentieth time that evening the two men shook hands.",
     "speaker": "AWB",
-    "previous_sha256": "47fbf13f5ff33d49d4e65b697e87865db1712e07bb88ec65bd0601f60d181424"
+    "previous_sha256": "76901c8e699edbd6b007e4e60970baa58d6e732b6e8a4293c0e5d594a5c72069",
+    "other_speaker": "BDL",
+    "other_previous_sha256": "fc01e193c60f24c82d56da6343630b9896dc7de6f55feed21420f527508f08f3"
   },
   "sleep": {
     "title": "You must sleep, he urged.",
     "speaker": "BDL",
-    "previous_sha256": "37e4078d0f037f896ea2950d16d207bce9796cc99aafc5bdabdbf2b449683110"
+    "previous_sha256": "7a6e5df1f3ca6d60db836ce1c83adbf08c21c9ac13a18f69f1ba8291b874cf51"
   },
   "ice": {
     "title": "It was edged with ice.",
     "speaker": "BDL",
-    "previous_sha256": "3a4a28813f502fdd62cea3d233e4c543cfe8bdbe7cb30a78a67e8ee4bde5f160"
+    "previous_sha256": "4408e929f9f257ddc740266a8295988b617c86b95ff009c774e90edb36db86e1"
   },
   "dig": {
     "title": "Get down and dig in.",
     "speaker": "BDL",
-    "previous_sha256": "d72506249590fcc0d2442c31bd47e9f18d40c7bf24ed1d3068db53971f909fbf"
+    "previous_sha256": "a0906bfca3b1695b74a969c07a2f78eeafdd675e561e35d3e036d56eb8cfeb18"
   }
 }

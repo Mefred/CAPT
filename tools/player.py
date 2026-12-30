@@ -22,7 +22,10 @@ FILES = {
 
 def pack(name):
     tracks = {}
-    for key, stem in FILES.items():
+    files = dict(FILES)
+    if "other_speaker" in PROMPTS[name]:
+        files.update(other="other-original", converted="other-transformation")
+    for key, stem in files.items():
         path = SAMPLES / name / f"{stem}.wav"
         with wave.open(str(path), "rb") as audio:
             if (audio.getframerate(), audio.getnchannels(), audio.getsampwidth()) != (
@@ -47,14 +50,20 @@ def pack(name):
             "rms": rms,
             "frames": len(samples),
         }
-    if len({v["frames"] for k, v in tracks.items() if k != "target"}) != 1:
+    if (
+        len({v["frames"] for k, v in tracks.items() if k in FILES and k != "target"})
+        != 1
+    ):
         raise ValueError(f"Unaligned tracks for {name}")
+    if "other" in tracks and tracks["other"]["frames"] != tracks["converted"]["frames"]:
+        raise ValueError(f"Unaligned second reading for {name}")
     level = min(min(v["rms"], 25000 * v["rms"] / v["peak"]) for v in tracks.values())
     for track in tracks.values():
         track["gain"] = level / track["rms"]
     return {
         "title": PROMPTS[name]["title"],
         "speaker": PROMPTS[name]["speaker"],
+        "otherSpeaker": PROMPTS[name].get("other_speaker"),
         "tracks": tracks,
     }
 

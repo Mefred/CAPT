@@ -58,7 +58,7 @@ def check(case):
         hashlib.sha256((case / "previous.wav").read_bytes()).hexdigest()
         != SENTENCES[case.name]["previous_sha256"]
     ):
-        raise ValueError(f"Changed 928a23e reference in {case.name}")
+        raise ValueError(f"Changed d3bd545 reference in {case.name}")
     if any(len(x) != len(source) for x in [previous, classic, *results]):
         raise ValueError(f"Changed source duration in {case.name}")
     if len({x.tobytes() for x in [source, target, *results]}) != 2 + len(results):
@@ -72,6 +72,25 @@ def check(case):
         pcm(case / "before-after.wav"), sequence([previous, results[0]])
     ):
         raise ValueError(f"Incorrect before-and-after comparison in {case.name}")
+
+    meta = SENTENCES[case.name]
+    if "other_speaker" in meta:
+        other = pcm(case / "other-original.wav")
+        alternate = pcm(case / "other-transformation.wav")
+        prior = case / "other-previous.wav"
+        if (
+            hashlib.sha256(prior.read_bytes()).hexdigest()
+            != meta["other_previous_sha256"]
+        ):
+            raise ValueError(f"Changed alternate reference in {case.name}")
+        if len(other) != len(alternate) or len(pcm(prior)) != len(other):
+            raise ValueError(f"Changed alternate duration in {case.name}")
+        if np.array_equal(other, alternate) or np.array_equal(source, other):
+            raise ValueError(f"Duplicate alternate recording in {case.name}")
+        by_speaker = {meta["speaker"]: results[0], meta["other_speaker"]: alternate}
+        expected = sequence([target, by_speaker["BDL"], by_speaker["AWB"]])
+        if not np.array_equal(pcm(case / "same-target.wav"), expected):
+            raise ValueError(f"Incorrect same-target comparison in {case.name}")
 
     def median_hz(x):
         obs = measure(x.astype("f") / 32768)
@@ -134,7 +153,29 @@ def generate(case, directory, profile, atlas, write):
         FS,
         sequence([pcm(case / "previous.wav"), pcm(directory / MODES["balanced"])]),
     )
-    for name in [*MODES.values(), "listen.wav", "before-after.wav"]:
+    names = [*MODES.values(), "listen.wav", "before-after.wav"]
+    meta = SENTENCES[case.name]
+    if "other_speaker" in meta:
+        other = case / "other-original.wav"
+        alternate = directory / "other-transformation.wav"
+        stream = directory / "other.capt"
+        args = [*common, "--mode", "balanced"]
+        capt("analyze", other, stream, *args)
+        capt("render", stream, directory / "replay.wav", "--profile", profile)
+        capt("convert", other, alternate, *args, "--profile", profile)
+        if alternate.read_bytes() != (directory / "replay.wav").read_bytes():
+            raise ValueError(f"Alternate replay mismatch for {case.name}")
+        by_speaker = {
+            meta["speaker"]: pcm(directory / MODES["balanced"]),
+            meta["other_speaker"]: pcm(alternate),
+        }
+        wavfile.write(
+            directory / "same-target.wav",
+            FS,
+            sequence([pcm(case / "target.wav"), by_speaker["BDL"], by_speaker["AWB"]]),
+        )
+        names.extend(["other-transformation.wav", "same-target.wav"])
+    for name in names:
         result = (directory / name).read_bytes()
         if write:
             (case / name).write_bytes(result)
@@ -168,7 +209,11 @@ def main():
             profile = directory / "target.voice"
             stats = compile_profile(manifest, profile, 1.0)
             print(json.dumps(stats, indent=2))
-            if not stats["pulses"] or not stats["bursts"]:
+            if (
+                not stats["pulses"]
+                or not stats["bursts"]
+                or not stats["voiced_intervals"]
+            ):
                 raise ValueError("Target calibration lost its excitation bank")
             for case in cases:
                 generate(case, directory, profile, atlas, args.write)

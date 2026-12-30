@@ -119,7 +119,8 @@ def trial(args):
                     y = pcm
                 else:
                     run("project", d / "main.capt", d / "p.capt", "--mode", key)
-                    run("render", d / "p.capt", d / "out.wav")
+                    profile = ["--profile", args.profile] if args.profile else []
+                    run("render", d / "p.capt", d / "out.wav", *profile)
                     y = audio(d / "out.wav")
                 out.extend(descriptor(y[s]) for s in segments)
     who, digits, train = map(np.asarray, zip(*rows))
@@ -165,6 +166,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("corpus", type=Path)
     ap.add_argument("atlas", type=Path)
+    ap.add_argument(
+        "--profile", type=Path, help="use one enrolled target for all speakers"
+    )
     ap.add_argument("--binary", type=Path, default=ROOT / "build/capt")
     ap.add_argument("--test-start", type=int, default=0)
     ap.add_argument("--train-start", type=int, default=5)

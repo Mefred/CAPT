@@ -353,6 +353,19 @@
           <kbd>2</kbd><span>Target<small>Kathleen</small></span>
         </button>
       </div>
+      <div id="second" hidden>
+        <div class="row">
+          <span class="tag">Second speaker · Same target</span>
+        </div>
+        <div class="group">
+          <button id="other">
+            <kbd>3</kbd><span>Original<small id="otherSpeaker"></small></span>
+          </button>
+          <button id="converted">
+            <kbd>4</kbd><span>Converted<small>Balanced</small></span>
+          </button>
+        </div>
+      </div>
       <p class="muted" id="status" role="status"></p>
     </section>
     <div class="foot">
@@ -363,10 +376,11 @@
       <summary>Recording credits and license</summary>
       <p>
         CMU ARCTIC recordings by John Kominek and Alan W. Black were resampled
-        to 48 kHz. Evening was trimmed to 0.30–3.80 seconds. Target and training
-        recordings from the Rhasspy Kathleen dataset (CC0 1.0). CAPT generated
-        the converted voices. Previous Balanced is from commit 928a23e. The
-        target is a separate reading at its own pace.
+        to 48 kHz. AWB readings were trimmed to 0.15–2.35 seconds for Night,
+        0.24–1.75 seconds for Question and 0.30–3.80 seconds for Evening. Target
+        and training recordings from the Rhasspy Kathleen dataset (CC0 1.0).
+        CAPT generated the converted voices. Previous Balanced is from commit
+        d3bd545. The target is a separate reading at its own pace.
       </p>
       <pre>__NOTICE__</pre>
     </details>
@@ -389,6 +403,9 @@
       ctx = null,
       voice = null,
       loadId = 0;
+    const selectors = ["a", "b", "original", "target", "other", "converted"];
+    const reading = (id) =>
+      id === "target" ? 1 : id === "other" || id === "converted" ? 2 : 0;
     const tracks = () => clips[sentence].tracks;
     const key = () =>
       active === "a" ? mapped[0] : active === "b" ? mapped[1] : active;
@@ -461,7 +478,9 @@
         " / " +
         String(clips.length).padStart(2, "0");
       get("speaker").textContent = clips[sentence].speaker;
-      for (const id of ["a", "b", "original", "target"])
+      get("second").hidden = blind || !clips[sentence].otherSpeaker;
+      get("otherSpeaker").textContent = clips[sentence].otherSpeaker;
+      for (const id of selectors)
         get(id).setAttribute("aria-pressed", id === active);
       ["a", "b"].forEach((id, i) => {
         const name = blind
@@ -487,7 +506,9 @@
       get("blind").textContent = blind ? "Reveal versions" : "Blind test";
       get("status").textContent = blind
         ? "A and B are shuffled. The waveform shows the original recording."
-        : "Switch while playing to compare the same word. The target starts from the beginning.";
+        : !get("second").hidden
+          ? "Compare both conversions with the target (2). Switching readings restarts playback."
+          : "Switch while playing to compare the same word. The target starts from the beginning.";
       const action = playing ? "Pause" : "Play";
       get("action").textContent = action;
       get("play").setAttribute("aria-label", action);
@@ -574,7 +595,8 @@
       if (resume) play();
     }
     function select(id) {
-      change(() => (active = id), active === "target" || id === "target");
+      if (reading(id) === 2 && get("second").hidden) return;
+      change(() => (active = id), reading(active) !== reading(id));
     }
     function seek(seconds) {
       change(() => (offset = Math.min(duration(), Math.max(0, seconds))));
@@ -582,6 +604,8 @@
     function sentenceStep(d) {
       change(() => {
         sentence = (sentence + d + clips.length) % clips.length;
+        if (reading(active) === 2 && !tracks().other)
+          active = mapped[0] === mode ? "a" : "b";
       }, true);
     }
     get("play").onclick = () => {
@@ -615,8 +639,7 @@
         mapped = ["previous", mode];
         active = "b";
       }, true);
-    for (const id of ["a", "b", "original", "target"])
-      get(id).onclick = () => select(id);
+    for (const id of selectors) get(id).onclick = () => select(id);
     get("prev").onclick = () => sentenceStep(-1);
     get("next").onclick = () => sentenceStep(1);
     get("wave").onpointerdown = (e) =>
@@ -635,9 +658,15 @@
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === "SELECT")
         return;
       if (e.key === " " && e.target.matches("summary")) return;
-      const item = { a: "a", b: "b", 1: "original", 2: "target", " ": "play" }[
-        e.key.toLowerCase()
-      ];
+      const item = {
+        a: "a",
+        b: "b",
+        1: "original",
+        2: "target",
+        3: "other",
+        4: "converted",
+        " ": "play",
+      }[e.key.toLowerCase()];
       if (item) {
         e.preventDefault();
         if (!e.repeat) get(item).click();
