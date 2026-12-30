@@ -1,14 +1,43 @@
-# CAPT DSP 2.1
+# CAPT
 
-CAPT converts mono speech into a timed stream of articulatory gestures, pitch and expression. A separate synthesizer performs those gestures with either a generic tract or a calibrated target voice. The streaming path is C++20. Offline enrollment and evaluation use Python, NumPy and SciPy. There are no neural networks or downloaded voice models.
+CAPT has two local voice conversion paths. For natural-sounding recordings, start with **Quality**. It uses pretrained Seed-VC Tiny, a few seconds of reference speech and no speaker training. **Fast** uses the same model with a shorter prompt and fewer inference steps. The original **DSP** engine keeps the low-latency C++20 path, gesture packets and deterministic replay. It runs without model weights.
 
-**Research software.** Expect synthetic speech and missed or misclassified sounds. The design is experimental. Intelligibility, naturalness, speaker similarity, anonymity and deadline reliability on real devices remain open questions. The build demo uses a synthetic target. The listening examples use licensed human speech. Only enroll people whose recordings you have permission to use for this purpose.
+Use only voices you have permission to convert. The examples use licensed speech. All conversions are synthetic, and none of the modes guarantee anonymity.
 
-## Listen to real speech
+## Listen first
+
+[Will we ever forget it?](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/compare-v2.wav) · [The night was calm and snowy.](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/compare-v2.wav) · [For the twentieth time that evening…](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/compare-v2.wav)
+
+Each clip plays **the real target → Seed-VC v2 (30 steps) → CAPT Quality (Seed-VC Tiny, 4 steps)**. Both models use the same four reference recordings. The target reading of each test sentence is excluded from both conversions. The source's accent and timing can remain audible.
+
+[Hear two sources converted to the same target](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/quality-same-target.wav) · [Originals, targets and conversions](examples/listening/README.md) · [Measured results and limitations](docs/quality.md)
+
+Run `make player` and open `build/CAPT-listener.html` or download the **CAPT-listener** artifact from [GitHub Actions](https://github.com/Mefred/CAPT/actions/workflows/test.yml). Compare DSP and Quality, Fast and Quality, or Seed-VC v2 and Quality. Switch mid-word with **A** and **B**, press **2** for the target, or use **Blind test** to hide the version labels.
+
+## Convert a WAV with Quality
+
+Use Python 3.11 or 3.12 in a virtual environment. Run these commands from the repository root. The one-time model install downloads about 526 MB of checksum-verified ONNX files. All subsequent processing is local.
+
+```sh
+python3 -m pip install -r requirements-quality.txt
+python3 -m tools.quality install
+python3 -m tools.quality convert examples/listening/question/original.wav result.wav --reference examples/listening/enrollment.json
+```
+
+For your own recordings, use a clean mono or stereo WAV of an authorized target speaker.
+
+```sh
+python3 -m tools.quality convert source.wav converted.wav --reference target.wav
+python3 -m tools.quality convert source.wav faster.wav --reference target.wav --preset fast
+```
+
+The [runtime guide](docs/quality.md) covers CPU optimization, CUDA, stream input and latency. The optional model paths work directly from audio, outside the CAPT packet format. They do not use the DSP privacy projection.
+
+## DSP listening examples
 
 **Two speakers, one target** · [Night](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/same-target.wav) · [Question](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/same-target.wav) · [Evening](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/same-target.wav)
 
-Each file starts with Kathleen’s recording, followed by two Balanced conversions of the same sentence from different source speakers. Both use one profile fitted from separate recordings. The offline player lets you switch between the target (**2**), the first conversion (**B**) and the second conversion (**4**).
+Each file starts with Kathleen’s recording, followed by two Balanced conversions of the same sentence from different source speakers. Both use one profile fitted from separate recordings. In the offline player, select **Previous vs Balanced** for this comparison.
 
 These clips compare [the previous release](https://github.com/Mefred/CAPT/commit/d3bd545) with the current engine in Balanced mode. Both use the same training recordings, atlas and seed. All comparison files are level matched.
 
@@ -21,13 +50,9 @@ These clips compare [the previous release](https://github.com/Mefred/CAPT/commit
 | It was edged with ice. | [Compare](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/before-after.wav) | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/listen.wav) |
 | Get down and dig in. | [Compare](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/before-after.wav) | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/listen.wav) |
 
-For an offline comparison, download the **CAPT-listener** artifact from a successful [CAPT checks run](https://github.com/Mefred/CAPT/actions/workflows/test.yml) or run `make player` locally. Open `CAPT-listener.html` in a browser. Press **A** and **B** to switch versions mid-word, **1** for the original and **2** for the target. **Blind test** shuffles the versions and hides their labels until you reveal them.
+The DSP profile estimates a shared excitation cycle and pitch span from the target’s voice. Across six comparisons, the average difference from the target in relative harmonic levels fell from 6.49 to 3.18 dB. Mean STOI, a speech clarity estimate relative to the source, fell from 0.756 to 0.740. These [measurements](docs/results.md#speech-comparisons) cannot establish how natural the voice sounds or whether a listener recognizes the target.
 
-[Individual WAVs, all three modes, source licenses and reproduction steps](examples/listening/README.md)
-
-The new profile estimates a shared excitation cycle and pitch span from the target’s voice. Across six comparisons, the average difference from the target in relative harmonic levels fell from 6.49 to 3.18 dB. Mean STOI, a speech clarity estimate relative to the source, fell from 0.756 to 0.740. These [measurements](docs/results.md#speech-comparisons) cannot establish how natural the voice sounds or whether a listener recognizes the target.
-
-## First run
+## First DSP run
 
 On 64-bit Linux with GCC 12+, GNU Make and Python 3.10+:
 
@@ -40,7 +65,7 @@ make demo
 
 Listen to `build/trajectory.wav` for the hand-authored gestures and `build/demo.wav` for the analyzed and resynthesized version. The demo also produces four renderer comparisons and a synthetic target profile. A second gesture sequence in `build/held.wav` is excluded from fitting. Compare it with `build/held-demo.wav` to see how the fitted profile performs on a different synthetic sequence. Both sequences use the same source synthesizer.
 
-## Convert a recording
+## Convert a recording with DSP
 
 Only the C++ executable is needed for conversion. Input must be a nonempty 48 kHz mono RIFF WAV, PCM16/24/32 or float32. Output is PCM16. For other formats, first use `ffmpeg -i input.flac -ac 1 -ar 48000 speech.wav`.
 

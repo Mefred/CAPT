@@ -336,10 +336,13 @@
       </div>
       <div class="row">
         <label for="mode" class="tag">Compare</label>
-        <select id="mode" aria-label="New version mode">
-          <option value="balanced">Balanced</option>
-          <option value="fidelity">Fidelity</option>
-          <option value="strong">Strong</option>
+        <select id="mode" aria-label="Comparison pair">
+          <option value="quality">DSP vs Quality</option>
+          <option value="benchmark">Seed-VC v2 vs Quality</option>
+          <option value="fast">Fast vs Quality</option>
+          <option value="balanced">Previous vs Balanced</option>
+          <option value="fidelity">Previous vs Fidelity</option>
+          <option value="strong">Previous vs Strong</option>
         </select>
         <button id="blind">Blind test</button>
       </div>
@@ -362,7 +365,7 @@
             <kbd>3</kbd><span>Original<small id="otherSpeaker"></small></span>
           </button>
           <button id="converted">
-            <kbd>4</kbd><span>Converted<small>Balanced</small></span>
+            <kbd>4</kbd><span>Converted<small id="otherMode">Quality</small></span>
           </button>
         </div>
       </div>
@@ -376,10 +379,10 @@
       <summary>Recording credits and license</summary>
       <p>
         CMU ARCTIC recordings by John Kominek and Alan W. Black were resampled
-        to 48 kHz. AWB readings were trimmed to 0.15–2.35 seconds for Night,
+        to 48 kHz. AWB readings were trimmed to 0.30–2.45 seconds for Night,
         0.24–1.75 seconds for Question and 0.30–3.80 seconds for Evening. Target
         and training recordings from the Rhasspy Kathleen dataset (CC0 1.0).
-        CAPT generated the converted voices. Previous Balanced is from commit
+        Quality and Fast use Seed-VC Tiny through CAPT. The separate benchmark uses the Moonbox Seed-VC v2 export. Both are synthetic. Previous Balanced is from commit
         d3bd545. The target is a separate reading at its own pace.
       </p>
       <pre>__NOTICE__</pre>
@@ -391,9 +394,26 @@
   <script>
     const get = (id) => document.getElementById(id),
       clips = JSON.parse(get("data").textContent);
+    const pairs = {
+      quality: ["balanced", "quality"],
+      benchmark: ["benchmark", "quality"],
+      fast: ["fast", "quality"],
+      balanced: ["previous", "balanced"],
+      strong: ["previous", "strong"],
+      fidelity: ["previous", "fidelity"],
+    };
+    const labels = {
+      previous: ["Previous","Balanced"],
+      balanced: ["CAPT DSP","Balanced"],
+      fidelity: ["CAPT DSP","Fidelity"],
+      strong: ["CAPT DSP","Strong"],
+      quality: ["Quality","Seed-VC Tiny"],
+      fast: ["Fast","Seed-VC Tiny"],
+      benchmark: ["Seed-VC v2","30 steps"],
+    };
     let sentence = 0,
-      mode = "balanced",
-      mapped = ["previous", mode],
+      mode = "quality",
+      mapped = pairs[mode],
       active = "b",
       blind = false;
     let playing = false,
@@ -408,7 +428,8 @@
       id === "target" ? 1 : id === "other" || id === "converted" ? 2 : 0;
     const tracks = () => clips[sentence].tracks;
     const key = () =>
-      active === "a" ? mapped[0] : active === "b" ? mapped[1] : active;
+      active === "a" ? mapped[0] : active === "b" ? mapped[1] :
+        active === "converted" && !pairs[mode].includes("quality") ? "alternate" : active;
     const duration = () => tracks()[key()].frames / 48000;
     const position = () =>
       playing && ctx ? ctx.currentTime - startTime : offset;
@@ -478,21 +499,16 @@
         " / " +
         String(clips.length).padStart(2, "0");
       get("speaker").textContent = clips[sentence].speaker;
+      get("mode").querySelector('[value="benchmark"]').disabled = !tracks().benchmark;
+      get("otherMode").textContent = pairs[mode].includes("quality") ? "Quality" : "Balanced";
       get("second").hidden = blind || !clips[sentence].otherSpeaker;
       get("otherSpeaker").textContent = clips[sentence].otherSpeaker;
       for (const id of selectors)
         get(id).setAttribute("aria-pressed", id === active);
       ["a", "b"].forEach((id, i) => {
-        const name = blind
-          ? "Version " + id.toUpperCase()
-          : mapped[i] === "previous"
-            ? "Previous"
-            : "Current";
-        const detail = blind
-          ? "Hidden"
-          : mapped[i] === "previous"
-            ? "Balanced"
-            : get("mode").selectedOptions[0].text;
+        const [name, detail] = blind
+          ? ["Version " + id.toUpperCase(), "Hidden"]
+          : labels[mapped[i]];
         get(id).innerHTML =
           "<kbd>" +
           id.toUpperCase() +
@@ -604,8 +620,13 @@
     function sentenceStep(d) {
       change(() => {
         sentence = (sentence + d + clips.length) % clips.length;
+        if (!tracks().benchmark && mode === "benchmark") {
+          get("mode").value = mode = "quality";
+          mapped = pairs[mode];
+          blind = false;
+        }
         if (reading(active) === 2 && !tracks().other)
-          active = mapped[0] === mode ? "a" : "b";
+          active = mapped[0] === pairs[mode][1] ? "a" : "b";
       }, true);
     }
     get("play").onclick = () => {
@@ -630,13 +651,13 @@
       blind = true;
       offset = 0;
       active = "a";
-      mapped = Math.random() < 0.5 ? ["previous", mode] : [mode, "previous"];
+      mapped = Math.random() < 0.5 ? pairs[mode] : [...pairs[mode]].reverse();
       update();
     };
     get("mode").onchange = () =>
       change(() => {
         mode = get("mode").value;
-        mapped = ["previous", mode];
+        mapped = pairs[mode];
         active = "b";
       }, true);
     for (const id of selectors) get(id).onclick = () => select(id);

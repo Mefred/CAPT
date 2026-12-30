@@ -19,10 +19,23 @@ def check(page):
         const levels=Object.values(tracks).map(t=>t.gain*t.rms);
         return Math.max(...levels)-Math.min(...levels)<1e-6;
     })""")
+    assert page.evaluate("key()==='quality'")
+    page.select_option("#mode", "benchmark")
+    page.click("#a")
+    assert page.evaluate("key()==='benchmark'")
+    page.click("#prev")
+    assert page.evaluate("mode==='quality' && key()==='balanced'")
+    page.click("#next")
+    page.select_option("#mode", "fast")
+    page.click("#a")
+    assert page.evaluate("key()==='fast'")
+    page.click("#converted")
+    assert page.evaluate("key()==='converted'")
+    page.select_option("#mode", "quality")
     page.click("#play")
     page.wait_for_function("playing && position() > .16")
     page.keyboard.press("a")
-    assert page.evaluate("playing && key() === 'previous' && position() > .15")
+    assert page.evaluate("playing && key() === 'balanced' && position() > .15")
     page.click("#loop")
     page.wait_for_function("loop && playing && startTime > 1")
     page.keyboard.press("Space")
@@ -36,7 +49,7 @@ def check(page):
     assert "Previous" not in page.locator(".group").first.inner_text()
     page.keyboard.press("b")
     pairing = page.evaluate("mapped")
-    assert sorted(pairing) == ["balanced", "previous"]
+    assert sorted(pairing) == ["balanced", "quality"]
     page.click("#blind")
     assert page.evaluate("!blind && key()") == pairing[1]
     page.set_viewport_size({"width": 375, "height": 850})
@@ -66,7 +79,7 @@ def check(page):
     assert page.evaluate("key() === 'other' && playing")
     page.click("#wave")
     page.keyboard.press("4")
-    assert page.evaluate("key() === 'converted' && position()>1 && playing")
+    assert page.evaluate("key() === 'alternate' && position()>1 && playing")
     page.click("#next")
     assert page.locator("#second").is_hidden()
     assert page.evaluate("sentence === 3 && playing && key()==='strong'")

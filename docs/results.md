@@ -1,5 +1,7 @@
 # Verification report
 
+For the optional pretrained path, see [Quality, Fast and the Seed-VC v2 comparison](quality.md). The tests below concern the non-neural DSP engine.
+
 The [measurements](phonation-measurements.json) compare engine `55a83e0` with `d3bd545`. Earlier measurements cover [clarity](clarity-measurements.json), [timbre](timbre-measurements.json), [speech](speech-measurements.json) and [initial evaluation](measurements.json).
 
 ## Speech comparisons

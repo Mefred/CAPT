@@ -1,5 +1,22 @@
 # Listen to CAPT
 
+## Quality and Fast
+
+The new speech path uses Seed-VC Tiny. The independent benchmark uses the Moonbox export of Seed-VC v2. All references come from the same four separate Kathleen clips. Each file in the first column plays **target, original, Quality**. The last column plays **target, v2, Quality**. Each comparison has half a second of silence between level-matched excerpts.
+
+| Target → original → Quality | Quality only | Fast only | Target → two conversions (BDL, AWB) | Compare to v2 |
+| --- | --- | --- | --- | --- |
+| [Question](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/quality-listen.wav) | [Quality](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/quality.wav) | [Fast](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/quality-fast.wav) | [Two sources](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/quality-same-target.wav) | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/compare-v2.wav) |
+| [Night](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/quality-listen.wav) | [Quality](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/quality.wav) | [Fast](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/quality-fast.wav) | [Two sources](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/quality-same-target.wav) | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/compare-v2.wav) |
+| [Evening](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/quality-listen.wav) | [Quality](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/quality.wav) | [Fast](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/quality-fast.wav) | [Two sources](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/quality-same-target.wav) | [Listen](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/compare-v2.wav) |
+| [Sleep](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/sleep/quality-listen.wav) | [Quality](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/sleep/quality.wav) | [Fast](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/sleep/quality-fast.wav) | — | — |
+| [Ice](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/quality-listen.wav) | [Quality](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/quality.wav) | [Fast](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/ice/quality-fast.wav) | — | — |
+| [Dig](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/quality-listen.wav) | [Quality](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/quality.wav) | [Fast](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/dig/quality-fast.wav) | — | — |
+
+[Streamed Evening](evening/stream-fast.wav) uses the optimized CPU model with 800 ms blocks. [How to reproduce the comparisons](../../docs/quality.md) covers model versions, licenses, timing and automatic speech recognition. All models used different recordings for enrollment and testing. The individual 48 kHz files preserve source duration. The model synthesizes at 22.05 kHz and CAPT resamples to 48 kHz.
+
+## DSP comparisons
+
 **Two speakers, one target** · [Night](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/night/same-target.wav) · [Question](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/question/same-target.wav) · [Evening](https://raw.githubusercontent.com/Mefred/CAPT/main/examples/listening/evening/same-target.wav)
 
 Each file plays Kathleen reading the sentence, then the current Balanced results for BDL and AWB. Each person reads at their own pace. Both conversions use the same voice profile and seed. Compare the vowels and the rise and fall of the pitch. The two sources retain different timing and pronunciation.
@@ -31,7 +48,7 @@ Two source speakers read six sentences. The target is a third person. The six pr
 
 Download the **CAPT-listener** artifact from a successful [CAPT checks run](https://github.com/Mefred/CAPT/actions/workflows/test.yml) and unzip it. To build it locally from the repository root, run `make player` or `python3 tools/player.py` with Python 3.10 or later. Open `CAPT-listener.html` in a browser. A local build places it under `build/`. The file contains the audio and credits and works without a network connection.
 
-Press Space to play or pause. Use **A** and **B** to switch between the previous Balanced version and the current mode. Choose Balanced, Fidelity or Strong from the menu. Press **1** for the original voice or **2** for the target. Switching to or from the target restarts playback because it has its own timing. For Night, Question and Evening press **3** for the second source and **4** for its Balanced conversion. Changing readings restarts playback. Use the waveform to seek and **Loop** to repeat the sentence.
+Press Space to play or pause. Choose a pair in **Compare**. Press **A** and **B** to switch while playing or **1** and **2** for the original and target. For Night, Question and Evening, press **3** for the second reading and **4** for its conversion. Pairs involving Quality use the second Quality conversion. Historical DSP pairs use Balanced. Switching readings restarts playback. Use the waveform to seek and **Loop** to repeat the sentence.
 
 **Blind test** randomly assigns the two versions to A and B. Both show the original waveform to hide visual clues. Press **Reveal versions** to see which one you preferred. All tracks for each sentence are matched by RMS level. The second speaker is hidden during blind tests. The player saves no responses.
 
@@ -72,7 +89,7 @@ CAPT’s observer measured the pitch table. Median pitch gives only one aspect o
 
 These comparisons use the source recording as the time reference. Praat independently measured whether the source and output were voiced at the same times. STOI measures how closely the short-time speech envelopes track each other. The [full results](../../docs/results.md) include target spectral balance, additional sentences and source identification. Naturalness and anonymity remain unproven.
 
-## Reproduce the test
+## Reproduce the DSP test
 
 From the repository root, with the dependencies in the [main guide](../../README.md) installed, run
 
@@ -88,7 +105,7 @@ For the [speech metrics](../../docs/results.md#speech-comparisons), install `pys
 
 ## Recording credits and permissions
 
-**Sources** — CMU ARCTIC, John Kominek and Alan W. Black, Carnegie Mellon University, copyright 2003. The [CMU notice and disclaimer](CMU-LICENSE.txt) apply. These are modified copies. The 16 kHz recordings were resampled to 48 kHz with SciPy polyphase resampling and rounded to PCM16. Night, Question, Sleep, Ice and Dig use the complete BDL clips. The BDL second reading of Evening also uses the full clip. AWB recordings exclude surrounding room noise. The retained time ranges are 0.30–2.45 seconds for Night, 0.24–1.75 seconds for Question and 0.30–3.80 seconds for Evening. The transformation files are CAPT resyntheses. The comparisons combine the recordings and outputs as described above.
+**Sources** — CMU ARCTIC, John Kominek and Alan W. Black, Carnegie Mellon University, copyright 2003. The [CMU notice and disclaimer](CMU-LICENSE.txt) apply. These are modified copies. The 16 kHz recordings were resampled to 48 kHz with SciPy polyphase resampling and rounded to PCM16. Night, Question, Sleep, Ice and Dig use the complete BDL clips. The BDL second reading of Evening also uses the full clip. AWB recordings exclude surrounding room noise. The retained time ranges are 0.30–2.45 seconds for Night, 0.24–1.75 seconds for Question and 0.30–3.80 seconds for Evening. Files named `transformation*.wav` are DSP resyntheses. The Quality, Fast and v2 outputs use the optional models linked above. The comparisons combine the recordings and outputs as described above.
 
 | Folder | Speaker and prompt | Recording source |
 | --- | --- | --- |

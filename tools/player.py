@@ -11,6 +11,8 @@ from pathlib import Path
 SAMPLES = Path(__file__).resolve().parents[1] / "examples/listening"
 PROMPTS = json.loads((SAMPLES / "sentences.json").read_text(encoding="utf-8"))
 FILES = {
+    "quality": "quality",
+    "fast": "quality-fast",
     "previous": "previous",
     "balanced": "transformation",
     "fidelity": "transformation-fidelity",
@@ -24,7 +26,12 @@ def pack(name):
     tracks = {}
     files = dict(FILES)
     if "other_speaker" in PROMPTS[name]:
-        files.update(other="other-original", converted="other-transformation")
+        files.update(
+            other="other-original",
+            converted="other-quality",
+            alternate="other-transformation",
+            benchmark="seed-v2",
+        )
     for key, stem in files.items():
         path = SAMPLES / name / f"{stem}.wav"
         with wave.open(str(path), "rb") as audio:
@@ -51,11 +58,20 @@ def pack(name):
             "frames": len(samples),
         }
     if (
-        len({v["frames"] for k, v in tracks.items() if k in FILES and k != "target"})
+        len(
+            {
+                v["frames"]
+                for k, v in tracks.items()
+                if (k in FILES and k != "target") or k == "benchmark"
+            }
+        )
         != 1
     ):
         raise ValueError(f"Unaligned tracks for {name}")
-    if "other" in tracks and tracks["other"]["frames"] != tracks["converted"]["frames"]:
+    if "other" in tracks and any(
+        tracks["other"]["frames"] != tracks[k]["frames"]
+        for k in ("converted", "alternate")
+    ):
         raise ValueError(f"Unaligned second reading for {name}")
     level = min(min(v["rms"], 25000 * v["rms"] / v["peak"]) for v in tracks.values())
     for track in tracks.values():
