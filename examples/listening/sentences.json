@@ -4,35 +4,62 @@
     "speaker": "BDL",
     "previous_sha256": "8e2100e8932dca1663353bfba0984c10121a9163ea32efb30a529a6bc93040c5",
     "other_speaker": "AWB",
-    "other_previous_sha256": "fb0379f9847d6897a4fe17f6d90c69209d4edaadb715e073b07ba65e08da6f9a"
+    "other_previous_sha256": "d7628dfa45d164775d5d395cf3f66048fa3d08f3fbf788b2b1db7a07d5bab193",
+    "recordings": {
+      "original.wav": "77bffe56d04646dad7d98a058ad257cefff08e2915a5111b1283087ffc5a99a9",
+      "target.wav": "9c30427334d248e08d9934bd34d3b70ee4840cbe2fd1cb122e662d088198842f",
+      "other-original.wav": "73aa7fb663e91d019ba72725875c810dcca6b8b9fe6a26264490a1bb6461f19d"
+    }
   },
   "question": {
     "title": "Will we ever forget it?",
     "speaker": "BDL",
     "previous_sha256": "0dc3d230a752f0d2c3c9257b6ac30596ad225ff1b35996da2401dfccf4bd0c78",
     "other_speaker": "AWB",
-    "other_previous_sha256": "c2e032c537eeaed1147eb320bc6bdc71a5ce021d476bc71728ecbdc81a98228f"
+    "other_previous_sha256": "c2e032c537eeaed1147eb320bc6bdc71a5ce021d476bc71728ecbdc81a98228f",
+    "recordings": {
+      "original.wav": "b42a048c6132e3d94843b2c6e3dd8003050a227afa529edaa00f409c4771a827",
+      "target.wav": "2d28db88c3be80d9df1abd7a3e43cb1c7dab9e5af9b89cfb04fc6e307a1d8ab8",
+      "other-original.wav": "2f50be1ed1ddd5a4d2ca5f69d4958ddc6672b8af1654a2d59be672a7a3ab00f8"
+    }
   },
   "evening": {
     "title": "For the twentieth time that evening the two men shook hands.",
     "speaker": "AWB",
     "previous_sha256": "76901c8e699edbd6b007e4e60970baa58d6e732b6e8a4293c0e5d594a5c72069",
     "other_speaker": "BDL",
-    "other_previous_sha256": "fc01e193c60f24c82d56da6343630b9896dc7de6f55feed21420f527508f08f3"
+    "other_previous_sha256": "fc01e193c60f24c82d56da6343630b9896dc7de6f55feed21420f527508f08f3",
+    "recordings": {
+      "original.wav": "139981950fa8e88cc595c87713b9da26e88554e9b054b82fb1c5acb12bf4250d",
+      "target.wav": "578c6d0185ec2b060a99c3b7962a0189c509585462b08a51f512b9723851991b",
+      "other-original.wav": "919e1f4a0a367f7e9a6938391ae9ae2a5cbbb0f8ea5a31a64612706736a0b6af"
+    }
   },
   "sleep": {
     "title": "You must sleep, he urged.",
     "speaker": "BDL",
-    "previous_sha256": "7a6e5df1f3ca6d60db836ce1c83adbf08c21c9ac13a18f69f1ba8291b874cf51"
+    "previous_sha256": "7a6e5df1f3ca6d60db836ce1c83adbf08c21c9ac13a18f69f1ba8291b874cf51",
+    "recordings": {
+      "original.wav": "004464b64bb50bee992dfa0b0d46a1262976c6a034ed098c70046247f7c6f132",
+      "target.wav": "f54b7821c839127d99717627bf90ad6f89ef94aed8c947c6f69878cd0fb2301f"
+    }
   },
   "ice": {
     "title": "It was edged with ice.",
     "speaker": "BDL",
-    "previous_sha256": "4408e929f9f257ddc740266a8295988b617c86b95ff009c774e90edb36db86e1"
+    "previous_sha256": "4408e929f9f257ddc740266a8295988b617c86b95ff009c774e90edb36db86e1",
+    "recordings": {
+      "original.wav": "924a43489f40d0a83844a5a8f746143629fb0c74f682a1954821047ba18f6f3a",
+      "target.wav": "872d1b9ccb9c20ca9bba6b92d1d5602bc5977c9d199fc3834a822a45c8f9286f"
+    }
   },
   "dig": {
     "title": "Get down and dig in.",
     "speaker": "BDL",
-    "previous_sha256": "a0906bfca3b1695b74a969c07a2f78eeafdd675e561e35d3e036d56eb8cfeb18"
+    "previous_sha256": "a0906bfca3b1695b74a969c07a2f78eeafdd675e561e35d3e036d56eb8cfeb18",
+    "recordings": {
+      "original.wav": "f65e5de39c4fb15ae4282291f0dc00ee4830b0f9ea4b664ebb9765c194beb806",
+      "target.wav": "28e11713faee49640c7296687edb642a15a93cad05e2211d6014f5ca363c7fca"
+    }
   }
 }

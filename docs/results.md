@@ -6,13 +6,15 @@ The [measurements](phonation-measurements.json) compare engine `55a83e0` with `d
 
 [Listen to the same target from two sources](../examples/listening/README.md). Each comparison plays the real target, then the Balanced conversions of BDL and AWB. The new profile estimates a typical excitation cycle from 17 vowel intervals and maps spoken pitch to the target's register and range. Both releases use the same four training recordings, full atlas and seed 73. None of the six evaluation readings by Kathleen entered enrollment or conversion.
 
+The second reading of Night in commit `a74876a` used AWB a0473, a different sentence from BDL a0473. We replaced it with AWB a0476, verified the spoken sentence and recomputed both three-reading comparisons below. The primary readings are unchanged.
+
 The six primary readings informed development. A second speaker read three of those same sentences. Those additional recordings were converted after selecting settings. Because each person reads at a different pace, these measurements compare distributions of voiced sounds across each recording. Smaller differences indicate a closer acoustic match on that measure.
 
 | Recordings compared | Pitch, Hz | Relative harmonics, dB | Voiced bands, dB | Harmonics-to-noise ratio, dB |
 | --- | ---: | ---: | ---: | ---: |
 | Six primary readings vs. target, previous → current | 13.06 → 10.32 | 6.49 → 3.18 | 4.61 → 2.94 | 2.98 → 2.54 |
-| Three second readings vs. target, previous → current | 12.57 → 11.37 | 6.76 → 3.30 | 4.00 → 2.27 | 3.61 → 3.67 |
-| Two conversions of the same sentence, previous → current | 8.51 → 7.40 | 1.34 → 1.46 | 1.34 → 1.32 | 1.41 → 1.82 |
+| Three second readings vs. target, previous → current | 10.50 → 9.65 | 6.36 → 3.32 | 3.90 → 2.16 | 2.94 → 2.76 |
+| Two conversions of the same sentence, previous → current | 5.94 → 5.06 | 1.21 → 1.24 | 1.40 → 1.38 | 0.94 → 1.13 |
 
 Relative harmonic levels moved closer to the target for five of the six primary readings. On Night the difference increased from 3.70 to 3.82 dB. Across whole recordings the seven-band octave error fell from 2.38 to 2.10 dB. Differences *between* converted speakers grew on two of the four voiced measures. The target match on average can improve while the source speakers remain distinguishable. The sample includes only one target and two sources. There is no human listening result for naturalness or speaker similarity.
 

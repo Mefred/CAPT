@@ -88,7 +88,7 @@ For the [speech metrics](../../docs/results.md#speech-comparisons), install `pys
 
 ## Recording credits and permissions
 
-**Sources** — CMU ARCTIC, John Kominek and Alan W. Black, Carnegie Mellon University, copyright 2003. The [CMU notice and disclaimer](CMU-LICENSE.txt) apply. These are modified copies. The 16 kHz recordings were resampled to 48 kHz with SciPy polyphase resampling and rounded to PCM16. Night, Question, Sleep, Ice and Dig use the complete BDL clips. The BDL second reading of Evening also uses the full clip. AWB recordings exclude surrounding room noise. The retained time ranges are 0.15–2.35 seconds for Night, 0.24–1.75 seconds for Question and 0.30–3.80 seconds for Evening. The transformation files are CAPT resyntheses. The comparisons combine the recordings and outputs as described above.
+**Sources** — CMU ARCTIC, John Kominek and Alan W. Black, Carnegie Mellon University, copyright 2003. The [CMU notice and disclaimer](CMU-LICENSE.txt) apply. These are modified copies. The 16 kHz recordings were resampled to 48 kHz with SciPy polyphase resampling and rounded to PCM16. Night, Question, Sleep, Ice and Dig use the complete BDL clips. The BDL second reading of Evening also uses the full clip. AWB recordings exclude surrounding room noise. The retained time ranges are 0.30–2.45 seconds for Night, 0.24–1.75 seconds for Question and 0.30–3.80 seconds for Evening. The transformation files are CAPT resyntheses. The comparisons combine the recordings and outputs as described above.
 
 | Folder | Speaker and prompt | Recording source |
 | --- | --- | --- |
@@ -98,7 +98,7 @@ For the [speech metrics](../../docs/results.md#speech-comparisons), install `pys
 | Sleep | BDL a0100 | `bdl-a0100.wav` in the same BDL archive |
 | Ice | BDL a0193 | `bdl-a0193.wav` in the same BDL archive |
 | Dig | BDL a0346 | `bdl-a0346.wav` in the same BDL archive |
-| Night, second reading | AWB a0473 | [CMU US AWB ARCTIC recording](https://github.com/NearLinHere/voxforge_cmu_us_awb_arctic/blob/3e7ed33cb1cfdc2cabe45b3139e599cdfab7f25f/wav/arctic_a0473.wav) |
+| Night, second reading | AWB a0476 | [CMU US AWB ARCTIC recording](https://github.com/NearLinHere/voxforge_cmu_us_awb_arctic/blob/3e7ed33cb1cfdc2cabe45b3139e599cdfab7f25f/wav/arctic_a0476.wav) |
 | Question, second reading | AWB a0005 | [CMU US AWB ARCTIC recording](https://github.com/NearLinHere/voxforge_cmu_us_awb_arctic/blob/3e7ed33cb1cfdc2cabe45b3139e599cdfab7f25f/wav/arctic_a0005.wav) |
 | Evening, second reading | BDL a0003 | `bdl-a0003.wav` in the same BDL archive |
 

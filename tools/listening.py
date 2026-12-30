@@ -49,6 +49,10 @@ def sequence(clips):
 
 
 def check(case):
+    # CMU speakers do not always share utterance IDs. Pin verified readings.
+    for name, expected in SENTENCES[case.name]["recordings"].items():
+        if hashlib.sha256((case / name).read_bytes()).hexdigest() != expected:
+            raise ValueError(f"Changed human recording in {case.name}/{name}")
     target = pcm(case / "target.wav")
     source = pcm(case / "original.wav")
     results = [pcm(case / f) for f in MODES.values()]
