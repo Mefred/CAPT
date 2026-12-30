@@ -96,6 +96,37 @@ def check(case):
         if not np.array_equal(pcm(case / "same-target.wav"), expected):
             raise ValueError(f"Incorrect same-target comparison in {case.name}")
 
+    quality = pcm(case / "quality.wav")
+    fast = pcm(case / "quality-fast.wav")
+    if (
+        any(len(x) != len(source) for x in (quality, fast))
+        or len({x.tobytes() for x in (source, target, results[0], quality, fast)}) != 5
+    ):
+        raise ValueError(f"Wrong length or repeated speech in {case.name}")
+    if not np.array_equal(
+        pcm(case / "quality-listen.wav"), sequence([target, source, quality])
+    ):
+        raise ValueError(f"Incorrect Quality listening sequence in {case.name}")
+    if "other_speaker" in meta:
+        second = pcm(case / "other-quality.wav")
+        benchmark = pcm(case / "seed-v2.wav")
+        if (
+            len(second) != len(other)
+            or len(benchmark) != len(source)
+            or np.array_equal(quality, benchmark)
+        ):
+            raise ValueError(f"Invalid benchmark audio in {case.name}")
+        voices = {meta["speaker"]: quality, meta["other_speaker"]: second}
+        if not np.array_equal(
+            pcm(case / "quality-same-target.wav"),
+            sequence([target, voices["BDL"], voices["AWB"]]),
+        ):
+            raise ValueError(f"Incorrect two-speaker Quality sequence in {case.name}")
+        if not np.array_equal(
+            pcm(case / "compare-v2.wav"), sequence([target, benchmark, quality])
+        ):
+            raise ValueError(f"Incorrect benchmark sequence in {case.name}")
+
     def median_hz(x):
         obs = measure(x.astype("f") / 32768)
         pitches = obs[voiced(obs), 1]

@@ -1,0 +1,753 @@
+{
+  "three_matched": {
+    "DSP": {
+      "target_cosine": 0.0253,
+      "source_cosine": 0.2151,
+      "dnsmos_overall": 2.6449,
+      "dnsmos_signal": 3.2663,
+      "word_errors": 4,
+      "words": 22
+    },
+    "Fast": {
+      "target_cosine": 0.4159,
+      "source_cosine": 0.1507,
+      "dnsmos_overall": 3.1419,
+      "dnsmos_signal": 3.5632,
+      "word_errors": 0,
+      "words": 22
+    },
+    "Quality": {
+      "target_cosine": 0.5281,
+      "source_cosine": 0.1622,
+      "dnsmos_overall": 3.0954,
+      "dnsmos_signal": 3.5349,
+      "word_errors": 0,
+      "words": 22
+    },
+    "Seed-VC v2": {
+      "target_cosine": 0.4259,
+      "source_cosine": 0.0017,
+      "dnsmos_overall": 3.0924,
+      "dnsmos_signal": 3.5108,
+      "word_errors": 0,
+      "words": 22
+    },
+    "original": {
+      "target_cosine": 0.09,
+      "source_cosine": 1.0,
+      "dnsmos_overall": 3.2517,
+      "dnsmos_signal": 3.5554,
+      "word_errors": 0,
+      "words": 22
+    },
+    "target": {
+      "target_cosine": 0.6638,
+      "source_cosine": 0.1504,
+      "dnsmos_overall": 3.1081,
+      "dnsmos_signal": 3.4517,
+      "word_errors": 0,
+      "words": 22
+    }
+  },
+  "six_primary": {
+    "DSP": {
+      "target_cosine": 0.0233,
+      "source_cosine": 0.1774,
+      "dnsmos_overall": 2.579,
+      "dnsmos_signal": 3.1518,
+      "word_errors": 10,
+      "words": 37
+    },
+    "Fast": {
+      "target_cosine": 0.3742,
+      "source_cosine": 0.1821,
+      "dnsmos_overall": 3.1052,
+      "dnsmos_signal": 3.5236,
+      "word_errors": 2,
+      "words": 37
+    },
+    "Quality": {
+      "target_cosine": 0.4459,
+      "source_cosine": 0.1917,
+      "dnsmos_overall": 3.0793,
+      "dnsmos_signal": 3.461,
+      "word_errors": 1,
+      "words": 37
+    },
+    "original": {
+      "target_cosine": 0.0821,
+      "source_cosine": 1.0,
+      "dnsmos_overall": 3.1739,
+      "dnsmos_signal": 3.4606,
+      "word_errors": 2,
+      "words": 37
+    },
+    "target": {
+      "target_cosine": 0.6619,
+      "source_cosine": 0.1261,
+      "dnsmos_overall": 3.0215,
+      "dnsmos_signal": 3.4127,
+      "word_errors": 0,
+      "words": 37
+    }
+  },
+  "all_nine": {
+    "DSP": {
+      "target_cosine": 0.0333,
+      "source_cosine": 0.1607,
+      "dnsmos_overall": 2.5703,
+      "dnsmos_signal": 3.1684,
+      "word_errors": 11,
+      "words": 59
+    },
+    "Quality": {
+      "target_cosine": 0.4259,
+      "source_cosine": 0.1971,
+      "dnsmos_overall": 3.1357,
+      "dnsmos_signal": 3.496,
+      "word_errors": 1,
+      "words": 59
+    },
+    "original": {
+      "target_cosine": 0.0844,
+      "source_cosine": 1.0,
+      "dnsmos_overall": 3.195,
+      "dnsmos_signal": 3.487,
+      "word_errors": 2,
+      "words": 59
+    },
+    "target": {
+      "target_cosine": 0.6626,
+      "source_cosine": 0.1245,
+      "dnsmos_overall": 3.0504,
+      "dnsmos_signal": 3.4257,
+      "word_errors": 0,
+      "words": 59
+    }
+  },
+  "cases": {
+    "night": {
+      "original": {
+        "transcript": "The night was calm and snowy.",
+        "errors": 0,
+        "words": 6,
+        "target_cosine": 0.14995752274990082,
+        "source_cosine": 0.9999998807907104,
+        "dnsmos_signal": 3.556235129751006,
+        "dnsmos_overall": 3.285837296534629,
+        "sha256": "77bffe56d04646dad7d98a058ad257cefff08e2915a5111b1283087ffc5a99a9"
+      },
+      "target": {
+        "transcript": "The night was calm and snowy.",
+        "errors": 0,
+        "words": 6,
+        "target_cosine": 0.6407538652420044,
+        "source_cosine": 0.17366236448287964,
+        "dnsmos_signal": 3.403139220874942,
+        "dnsmos_overall": 3.0279996288477182,
+        "sha256": "9c30427334d248e08d9934bd34d3b70ee4840cbe2fd1cb122e662d088198842f"
+      },
+      "DSP": {
+        "transcript": "The night was calm and snowy.",
+        "errors": 0,
+        "words": 6,
+        "target_cosine": 0.010095584206283092,
+        "source_cosine": 0.28064364194869995,
+        "dnsmos_signal": 3.4351507537140575,
+        "dnsmos_overall": 2.998650207402745,
+        "sha256": "8f5c399030d8c77d0cc640d4d3674395fb3863ccbd46b7f4bf58fb717415333c"
+      },
+      "Quality": {
+        "transcript": "The night was calm and snowy.",
+        "errors": 0,
+        "words": 6,
+        "target_cosine": 0.5618845820426941,
+        "source_cosine": 0.15998244285583496,
+        "dnsmos_signal": 3.5029607957191407,
+        "dnsmos_overall": 3.0071163462963355,
+        "sha256": "411805a805ed93bb14787ed97404982aa3134b53e2e5435ac20ebc4ee4bf231d"
+      },
+      "Fast": {
+        "transcript": "The night was calm and snowy.",
+        "errors": 0,
+        "words": 6,
+        "target_cosine": 0.4750244617462158,
+        "source_cosine": 0.1333223581314087,
+        "dnsmos_signal": 3.5167526583719604,
+        "dnsmos_overall": 3.0851004327031073,
+        "sha256": "af2640cefd49916f878b3bcc01d53d54e6662b6ca3ded897e4a0075a15dced06"
+      },
+      "Seed-VC v2": {
+        "transcript": "The night was calm and snowy.",
+        "errors": 0,
+        "words": 6,
+        "target_cosine": 0.3881824016571045,
+        "source_cosine": 0.006761294789612293,
+        "dnsmos_signal": 3.379180479456022,
+        "dnsmos_overall": 2.7685298293496654,
+        "sha256": "7d337f5b1e3055fe5e2eff37516092690c99bada6a5a645b5623aaf079ebc2f3"
+      }
+    },
+    "night-other": {
+      "original": {
+        "transcript": "The night was calm and snowy.",
+        "errors": 0,
+        "words": 6,
+        "target_cosine": 0.1489032804965973,
+        "source_cosine": 0.9999998807907104,
+        "dnsmos_signal": 3.55394830070297,
+        "dnsmos_overall": 3.2557657698208597,
+        "sha256": "73aa7fb663e91d019ba72725875c810dcca6b8b9fe6a26264490a1bb6461f19d"
+      },
+      "target": {
+        "transcript": "The night was calm and snowy.",
+        "errors": 0,
+        "words": 6,
+        "target_cosine": 0.6407538652420044,
+        "source_cosine": 0.17203328013420105,
+        "dnsmos_signal": 3.403139220874942,
+        "dnsmos_overall": 3.0279996288477182,
+        "sha256": "9c30427334d248e08d9934bd34d3b70ee4840cbe2fd1cb122e662d088198842f"
+      },
+      "DSP": {
+        "transcript": "The night was calm and snowy.",
+        "errors": 0,
+        "words": 6,
+        "target_cosine": 0.0924430564045906,
+        "source_cosine": 0.15236632525920868,
+        "dnsmos_signal": 3.144983186052617,
+        "dnsmos_overall": 2.700190014351573,
+        "sha256": "d761b3820b51137502ea241da88f21f806e20c1b493fc2c5bd3c59372fffa388"
+      },
+      "Quality": {
+        "transcript": "The night was calm and snowy.",
+        "errors": 0,
+        "words": 6,
+        "target_cosine": 0.47451871633529663,
+        "source_cosine": 0.20021003484725952,
+        "dnsmos_signal": 3.6129583140546178,
+        "dnsmos_overall": 3.3411977834618347,
+        "sha256": "d7389b7cfeaed195bd232933e256a0eed9574b505127ecbeaf9c109625eb61dd"
+      }
+    },
+    "question": {
+      "original": {
+        "transcript": "Will we ever forget it?",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.016568109393119812,
+        "source_cosine": 0.9999999403953552,
+        "dnsmos_signal": 3.5381560520065425,
+        "dnsmos_overall": 3.176474022312951,
+        "sha256": "b42a048c6132e3d94843b2c6e3dd8003050a227afa529edaa00f409c4771a827"
+      },
+      "target": {
+        "transcript": "Will we ever forget it?",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.6810944676399231,
+        "source_cosine": 0.08767129480838776,
+        "dnsmos_signal": 3.414216070914252,
+        "dnsmos_overall": 3.1206962341968807,
+        "sha256": "2d28db88c3be80d9df1abd7a3e43cb1c7dab9e5af9b89cfb04fc6e307a1d8ab8"
+      },
+      "DSP": {
+        "transcript": "Will we ever forget it?",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.021304747089743614,
+        "source_cosine": 0.27371203899383545,
+        "dnsmos_signal": 3.234591926319002,
+        "dnsmos_overall": 2.175712357374303,
+        "sha256": "81b470b39ab1b8c36a5b0736f2a121e1fff71ca80ec03ebf3c48330ce98a77c6"
+      },
+      "Quality": {
+        "transcript": "Will we ever forget it?",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.4847809076309204,
+        "source_cosine": 0.13500919938087463,
+        "dnsmos_signal": 3.4441081586009754,
+        "dnsmos_overall": 2.8371275090703314,
+        "sha256": "42f6f81d6f6fcdac6fd22ec7cc71e2ea8b2e8bdceff08aafba7b5f6527971fdb"
+      },
+      "Fast": {
+        "transcript": "Will we ever forget it?",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.3473191261291504,
+        "source_cosine": 0.1750725954771042,
+        "dnsmos_signal": 3.5163965781418858,
+        "dnsmos_overall": 2.961941638051824,
+        "sha256": "2cf7c24913e7be415b61ab57c6a031c2a4208781770dc8de3fe5260ec4aba9e9"
+      },
+      "Seed-VC v2": {
+        "transcript": "Will we ever forget it?",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.41238081455230713,
+        "source_cosine": -0.08908308297395706,
+        "dnsmos_signal": 3.543090182463289,
+        "dnsmos_overall": 3.1128919117375586,
+        "sha256": "642326d9911ef316c11458820562b5d87650859e4e2fa26b48af00c12d5f2a88"
+      }
+    },
+    "question-other": {
+      "original": {
+        "transcript": "Will we ever forget it?",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.09327401220798492,
+        "source_cosine": 1.0,
+        "dnsmos_signal": 3.503205486087769,
+        "dnsmos_overall": 3.092143928762519,
+        "sha256": "2f50be1ed1ddd5a4d2ca5f69d4958ddc6672b8af1654a2d59be672a7a3ab00f8"
+      },
+      "target": {
+        "transcript": "Will we ever forget it?",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.6810944676399231,
+        "source_cosine": 0.1313946545124054,
+        "dnsmos_signal": 3.414216070914252,
+        "dnsmos_overall": 3.1206962341968807,
+        "sha256": "2d28db88c3be80d9df1abd7a3e43cb1c7dab9e5af9b89cfb04fc6e307a1d8ab8"
+      },
+      "DSP": {
+        "transcript": "Will we ever forget that?",
+        "errors": 1,
+        "words": 5,
+        "target_cosine": 0.0518631674349308,
+        "source_cosine": 0.03875713050365448,
+        "dnsmos_signal": 3.326949454591997,
+        "dnsmos_overall": 2.657271251342277,
+        "sha256": "b368ee69d4474a8e062ac5908a4168439782e7c4f6531024bede4f72c0166845"
+      },
+      "Quality": {
+        "transcript": "Will we ever forget it?",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.3700474500656128,
+        "source_cosine": 0.2382594794034958,
+        "dnsmos_signal": 3.5651948290527016,
+        "dnsmos_overall": 3.220081156529214,
+        "sha256": "4cef399e607d582cc7036e5892a9b10607bb371cc0b55c72a16ad001bd9c057f"
+      }
+    },
+    "evening": {
+      "original": {
+        "transcript": "For the 20th time that evening the two men shook hands.",
+        "errors": 0,
+        "words": 11,
+        "target_cosine": 0.10335546731948853,
+        "source_cosine": 1.0,
+        "dnsmos_signal": 3.571679782247263,
+        "dnsmos_overall": 3.2926786340427787,
+        "sha256": "139981950fa8e88cc595c87713b9da26e88554e9b054b82fb1c5acb12bf4250d"
+      },
+      "target": {
+        "transcript": "For the 20th time that evening the two men shook hands.",
+        "errors": 0,
+        "words": 11,
+        "target_cosine": 0.6695983409881592,
+        "source_cosine": 0.1898890733718872,
+        "dnsmos_signal": 3.5377515380388256,
+        "dnsmos_overall": 3.1755654838677656,
+        "sha256": "578c6d0185ec2b060a99c3b7962a0189c509585462b08a51f512b9723851991b"
+      },
+      "DSP": {
+        "transcript": "For the 20th time of evening, the two men's circular arms.",
+        "errors": 4,
+        "words": 11,
+        "target_cosine": 0.044402241706848145,
+        "source_cosine": 0.09097541868686676,
+        "dnsmos_signal": 3.1292834026046616,
+        "dnsmos_overall": 2.7602131060562143,
+        "sha256": "40db5190b56c88a4dd2aa97d6b6fd201aba4276791d38f9ec34ce924f7892011"
+      },
+      "Quality": {
+        "transcript": "For the 20th time that evening the two men shook hands",
+        "errors": 0,
+        "words": 11,
+        "target_cosine": 0.5376429557800293,
+        "source_cosine": 0.19172750413417816,
+        "dnsmos_signal": 3.657580802143363,
+        "dnsmos_overall": 3.441822713646105,
+        "sha256": "89e6fd9dbd7a1a79d9fa8fce42b5c1a6892d22548700f20a00333370277a3ffa"
+      },
+      "Fast": {
+        "transcript": "For the 20th time that evening the two men shook hands",
+        "errors": 0,
+        "words": 11,
+        "target_cosine": 0.4253731966018677,
+        "source_cosine": 0.14367058873176575,
+        "dnsmos_signal": 3.656413430958767,
+        "dnsmos_overall": 3.3785405510793334,
+        "sha256": "418c8c7e3c4ebaeb493a65e0e75e9e695878dda36d5c30d10f6e68edb55dc82b"
+      },
+      "Seed-VC v2": {
+        "transcript": "For the 20th time that evening the two men shook hands.",
+        "errors": 0,
+        "words": 11,
+        "target_cosine": 0.47717228531837463,
+        "source_cosine": 0.08745443820953369,
+        "dnsmos_signal": 3.6102653579275596,
+        "dnsmos_overall": 3.3956382842433235,
+        "sha256": "9ab2c7de31bb0d9696272a671bac55e5fed0dd6bc79f8230fc095761dbbbda96"
+      }
+    },
+    "evening-other": {
+      "original": {
+        "transcript": "For the twentieth time that evening the two men shook hands.",
+        "errors": 0,
+        "words": 11,
+        "target_cosine": 0.02479628100991249,
+        "source_cosine": 1.0,
+        "dnsmos_signal": 3.562296378530198,
+        "dnsmos_overall": 3.363737642205917,
+        "sha256": "919e1f4a0a367f7e9a6938391ae9ae2a5cbbb0f8ea5a31a64612706736a0b6af"
+      },
+      "target": {
+        "transcript": "For the 20th time that evening the two men shook hands.",
+        "errors": 0,
+        "words": 11,
+        "target_cosine": 0.6695983409881592,
+        "source_cosine": 0.060522835701704025,
+        "dnsmos_signal": 3.5377515380388256,
+        "dnsmos_overall": 3.1755654838677656,
+        "sha256": "578c6d0185ec2b060a99c3b7962a0189c509585462b08a51f512b9723851991b"
+      },
+      "DSP": {
+        "transcript": "For the 20th time that evening, the two men shook hands.",
+        "errors": 0,
+        "words": 11,
+        "target_cosine": 0.015151256695389748,
+        "source_cosine": 0.19019927084445953,
+        "dnsmos_signal": 3.133151542763486,
+        "dnsmos_overall": 2.300845658923575,
+        "sha256": "8efb22c8064ce877a77e82f559c2c997a45212204f663822ff5f1a809879d1d0"
+      },
+      "Quality": {
+        "transcript": "For the 20th time that evening the two men shook hands.",
+        "errors": 0,
+        "words": 11,
+        "target_cosine": 0.31325820088386536,
+        "source_cosine": 0.18572965264320374,
+        "dnsmos_signal": 3.519937045553783,
+        "dnsmos_overall": 3.184237157148033,
+        "sha256": "5c0d3fddcf340ea6cd1adbdda98dd93d00ccb4b4493f845731dab802cb27bd2d"
+      }
+    },
+    "sleep": {
+      "original": {
+        "transcript": "You must sleep here.",
+        "errors": 2,
+        "words": 5,
+        "target_cosine": 0.055423855781555176,
+        "source_cosine": 1.0,
+        "dnsmos_signal": 3.4152826794242355,
+        "dnsmos_overall": 3.1675215412827815,
+        "sha256": "004464b64bb50bee992dfa0b0d46a1262976c6a034ed098c70046247f7c6f132"
+      },
+      "target": {
+        "transcript": "You must sleep, he urged.",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.6681363582611084,
+        "source_cosine": 0.03575798124074936,
+        "dnsmos_signal": 3.162570328050559,
+        "dnsmos_overall": 2.612571117714776,
+        "sha256": "f54b7821c839127d99717627bf90ad6f89ef94aed8c947c6f69878cd0fb2301f"
+      },
+      "DSP": {
+        "transcript": "You must sleep, ears.",
+        "errors": 2,
+        "words": 5,
+        "target_cosine": 0.033479005098342896,
+        "source_cosine": 0.19454774260520935,
+        "dnsmos_signal": 3.123452086154777,
+        "dnsmos_overall": 2.380074863949194,
+        "sha256": "022f6d005e7de5d51f6b20776b62c800a99ecdd91574d0638d4825b8e787cb6a"
+      },
+      "Quality": {
+        "transcript": "You must sleep, he urge.",
+        "errors": 1,
+        "words": 5,
+        "target_cosine": 0.36287519335746765,
+        "source_cosine": 0.13835535943508148,
+        "dnsmos_signal": 3.312436389250844,
+        "dnsmos_overall": 2.9943614817262385,
+        "sha256": "6938f3cb0384308d63a499abdc3fd19a72b747ed822a9f20cf105fa6b570bebd"
+      },
+      "Fast": {
+        "transcript": "You must sleep here.",
+        "errors": 2,
+        "words": 5,
+        "target_cosine": 0.41077396273612976,
+        "source_cosine": 0.09523256868124008,
+        "dnsmos_signal": 3.3853574798933823,
+        "dnsmos_overall": 2.8980382425240916,
+        "sha256": "b94d9dbf5c18745f027669657f4230a3a28e9a52cc375db81474b61bdf9bd3a3"
+      }
+    },
+    "ice": {
+      "original": {
+        "transcript": "It was edged with ice.",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": -0.004286118783056736,
+        "source_cosine": 1.0,
+        "dnsmos_signal": 3.3681739734646996,
+        "dnsmos_overall": 3.111301049792913,
+        "sha256": "924a43489f40d0a83844a5a8f746143629fb0c74f682a1954821047ba18f6f3a"
+      },
+      "target": {
+        "transcript": "It was edged with ice.",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.658220648765564,
+        "source_cosine": 0.07387767732143402,
+        "dnsmos_signal": 3.504951277348513,
+        "dnsmos_overall": 3.205956138669227,
+        "sha256": "872d1b9ccb9c20ca9bba6b92d1d5602bc5977c9d199fc3834a822a45c8f9286f"
+      },
+      "DSP": {
+        "transcript": "It was an excellent ice.",
+        "errors": 2,
+        "words": 5,
+        "target_cosine": 0.008310314267873764,
+        "source_cosine": 0.11848142743110657,
+        "dnsmos_signal": 3.177989085481966,
+        "dnsmos_overall": 2.8653377002634266,
+        "sha256": "399a2f3e58d6f5c56a3b31d9f01d3869a8dba6766c605ba90fca70812a2ac7f8"
+      },
+      "Quality": {
+        "transcript": "It was edged with ice.",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.251470685005188,
+        "source_cosine": 0.23456047475337982,
+        "dnsmos_signal": 3.4698351357931854,
+        "dnsmos_overall": 3.1366771378506106,
+        "sha256": "949b4744f60e2ce3857b358866eaec9b53664f279b7aece34e3420f27eeb6e99"
+      },
+      "Fast": {
+        "transcript": "It was edged with ice.",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.23899561166763306,
+        "source_cosine": 0.30875450372695923,
+        "dnsmos_signal": 3.6005178468244208,
+        "dnsmos_overall": 3.165902787827824,
+        "sha256": "2d793e078178c0761e89472b24265a09f5295a0abc067dd0571ccfbedd5df881"
+      }
+    },
+    "dig": {
+      "original": {
+        "transcript": "Get down and dig in.",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.1714746356010437,
+        "source_cosine": 1.0,
+        "dnsmos_signal": 3.31427664031635,
+        "dnsmos_overall": 3.0096543693144935,
+        "sha256": "f65e5de39c4fb15ae4282291f0dc00ee4830b0f9ea4b664ebb9765c194beb806"
+      },
+      "target": {
+        "transcript": "Get down and dig in.",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.6538540124893188,
+        "source_cosine": 0.1958620399236679,
+        "dnsmos_signal": 3.453347311144717,
+        "dnsmos_overall": 2.9861917056705995,
+        "sha256": "28e11713faee49640c7296687edb642a15a93cad05e2211d6014f5ca363c7fca"
+      },
+      "DSP": {
+        "transcript": "Get down and begin.",
+        "errors": 2,
+        "words": 5,
+        "target_cosine": 0.022413097321987152,
+        "source_cosine": 0.10625891387462616,
+        "dnsmos_signal": 2.81012130657825,
+        "dnsmos_overall": 2.294103105141668,
+        "sha256": "202615611b2aafb019505115a0e2d392f84707e74bfe33151e6321b87adbcc88"
+      },
+      "Quality": {
+        "transcript": "Get down and dig in.",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.4765537679195404,
+        "source_cosine": 0.29027870297431946,
+        "dnsmos_signal": 3.378942652803358,
+        "dnsmos_overall": 3.0586170858968798,
+        "sha256": "936e7649e358a8504670881b95063e0c51d79fcd4317eb660214124089bdab65"
+      },
+      "Fast": {
+        "transcript": "Get down and dig in.",
+        "errors": 0,
+        "words": 5,
+        "target_cosine": 0.3474416136741638,
+        "source_cosine": 0.23664528131484985,
+        "dnsmos_signal": 3.4663801142496813,
+        "dnsmos_overall": 3.141933444046015,
+        "sha256": "39974b064795396bcf72eb448a78f5ff0d15f4e4a040515c533f248d3f088d58"
+      }
+    }
+  },
+  "timing": {
+    "startup_s": 5.713894047999929,
+    "quality": {
+      "enroll_s": 1.302759940001124,
+      "examples": {
+        "night": {
+          "seconds": 1.625,
+          "compute_s": 3.3549921859994356
+        },
+        "night-other": {
+          "seconds": 2.15,
+          "compute_s": 3.9150125449996267
+        },
+        "question": {
+          "seconds": 1.2950625,
+          "compute_s": 3.01067429899922
+        },
+        "question-other": {
+          "seconds": 1.51,
+          "compute_s": 3.183313581997936
+        },
+        "evening": {
+          "seconds": 3.5,
+          "compute_s": 5.269627087000117
+        },
+        "evening-other": {
+          "seconds": 3.3650625,
+          "compute_s": 5.065018847999454
+        },
+        "sleep": {
+          "seconds": 1.7350625,
+          "compute_s": 3.5944702540000435
+        },
+        "ice": {
+          "seconds": 1.4950625,
+          "compute_s": 3.3933336830014014
+        },
+        "dig": {
+          "seconds": 1.485,
+          "compute_s": 3.4265682580007706
+        }
+      }
+    },
+    "fast": {
+      "enroll_s": 1.1929393409991462,
+      "examples": {
+        "night": {
+          "seconds": 1.625,
+          "compute_s": 1.570085924002342
+        },
+        "question": {
+          "seconds": 1.2950625,
+          "compute_s": 1.3059516169996641
+        },
+        "evening": {
+          "seconds": 3.5,
+          "compute_s": 3.150927579998097
+        },
+        "sleep": {
+          "seconds": 1.7350625,
+          "compute_s": 1.6505951340004685
+        },
+        "ice": {
+          "seconds": 1.4950625,
+          "compute_s": 1.47299952299727
+        },
+        "dig": {
+          "seconds": 1.485,
+          "compute_s": 1.5150730979985383
+        }
+      }
+    }
+  },
+  "int8_evening_stream": [
+    {
+      "block_ms": 480,
+      "steps": 3,
+      "rtf": 1.1568987094277483,
+      "initial_audio_s": 1.122413899001549,
+      "blocks_s": [
+        0.522413899001549,
+        0.537818179000169,
+        0.6596954259985068,
+        0.5270371869992232,
+        0.5069682899993495,
+        0.5164394299972628,
+        0.5200378930021543,
+        0.2587351789989043
+      ]
+    },
+    {
+      "block_ms": 800,
+      "steps": 3,
+      "rtf": 0.9102773745720957,
+      "initial_audio_s": 1.569655340002937,
+      "blocks_s": [
+        0.649655340002937,
+        0.7088716809994366,
+        0.7733907969995926,
+        0.6985574970021844,
+        0.3554954959981842
+      ]
+    },
+    {
+      "block_ms": 1440,
+      "steps": 3,
+      "rtf": 0.7408745271428155,
+      "initial_audio_s": 2.5634167999983766,
+      "blocks_s": [
+        1.0034167999983765,
+        1.0586140240011446,
+        0.5310300210003334
+      ]
+    },
+    {
+      "block_ms": 480,
+      "steps": 2,
+      "rtf": 0.9859684225708146,
+      "initial_audio_s": 1.02122545500024,
+      "blocks_s": [
+        0.4212254550002399,
+        0.47556735899706837,
+        0.4847213899993221,
+        0.4711683749992517,
+        0.46497784300299827,
+        0.4523719720018562,
+        0.4634924499987392,
+        0.21736463499837555
+      ]
+    },
+    {
+      "block_ms": 800,
+      "steps": 2,
+      "rtf": 0.8101141705711987,
+      "initial_audio_s": 1.5142516319992136,
+      "blocks_s": [
+        0.5942516319992137,
+        0.6515284299966879,
+        0.6339111650013365,
+        0.6400950510032999,
+        0.31561331899865763
+      ]
+    },
+    {
+      "block_ms": 1440,
+      "steps": 2,
+      "rtf": 0.7475617491436424,
+      "initial_audio_s": 2.607293264000473,
+      "blocks_s": [
+        1.0472932640004728,
+        1.09706147900215,
+        0.47211137900012545
+      ]
+    }
+  ]
+}

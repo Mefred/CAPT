@@ -14,6 +14,7 @@ build/tests: tests/tests.cpp $(HEADERS) | build
 test: all build/tests
 	build/tests
 	OPENBLAS_NUM_THREADS=1 python3 tests/integration.py
+	OPENBLAS_NUM_THREADS=1 python3 -m unittest discover -s tests -p quality.py
 atlas: build/capt
 	build/capt atlas build/full.atlas 32768
 .PHONY: all test atlas
